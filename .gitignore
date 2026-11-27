@@ -1,0 +1,42 @@
+# Git ignore for AntarcticaMS
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+
+# Django
+staticfiles/
+media/
+db.sqlite3
+
+# Testing
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Linting
+.ruff_cache/
+
+# Docker
+pgdata/
+
+# OS
+.DS_Store
+Thumbs.db

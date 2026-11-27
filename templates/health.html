@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Health — AntarcticaMS{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>System Health</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Check</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for name, detail in checks.items %}
+            <tr>
+                <td>{{ name }}</td>
+                <td>
+                    {% if detail.status == "ok" %}
+                    <span class="badge badge-ok">OK</span>
+                    {% elif detail == "station" or detail == "hq" %}
+                    <span class="badge badge-{{ detail }}">{{ detail }}</span>
+                    {% else %}
+                    <span class="badge badge-error">ERROR</span>
+                    {% if detail.detail %}<br><small>{{ detail.detail }}</small>{% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p style="margin-top:1rem;">
+        Overall:
+        {% if healthy %}
+        <span class="badge badge-ok">Healthy</span>
+        {% else %}
+        <span class="badge badge-error">Unhealthy</span>
+        {% endif %}
+    </p>
+</div>
+{% endblock %}

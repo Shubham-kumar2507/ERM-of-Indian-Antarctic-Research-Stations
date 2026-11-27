@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}AntarcticaMS{% endblock %}</title>
+    <style>
+        /* Minimal CSS — keeps pages lightweight for satellite links */
+        :root {
+            --bg: #f8f9fa;
+            --fg: #212529;
+            --primary: #0d6efd;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --border: #dee2e6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.6;
+            padding: 1rem;
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        header {
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-station {
+            background: var(--warning);
+            color: #000;
+        }
+
+        .badge-hq {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .badge-ok {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .badge-error {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        main {
+            min-height: 60vh;
+        }
+
+        footer {
+            margin-top: 2rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+
+        a {
+            color: var(--primary);
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <header>
+        <h1>🏔️ AntarcticaMS</h1>
+        <span class="badge badge-{{ STATION_MODE }}">{{ STATION_MODE }}</span>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    <footer>
+        AntarcticaMS &mdash; Indian Antarctic Remote Management System
+    </footer>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

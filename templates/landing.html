@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}AntarcticaMS — {{ mode|title }}{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>Welcome to AntarcticaMS</h2>
+    <p>
+        Indian Antarctic Remote Management System running in
+        <strong>{{ mode|upper }}</strong> mode.
+    </p>
+    <p><a href="{% url 'core:health' %}">System Health</a></p>
+</div>
+{% endblock %}
