@@ -27,6 +27,11 @@ An offline-first platform for managing Indian Antarctic research stations
 | Testing | pytest-django |
 | Linting | ruff, black |
 
+HTMX 2.0.11 and Alpine.js 3.17.5 are served from `static/vendor/` so the
+server-rendered interface does not require a third-party CDN. Their license
+notices are included alongside the assets. Docker's web image collects these
+assets and WhiteNoise serves them locally.
+
 ## Quick Start
 
 ### Prerequisites
@@ -46,6 +51,7 @@ docker compose up --build
 # In another terminal — run migrations and seed
 docker compose exec web python manage.py migrate
 docker compose exec web python manage.py seed_phase0
+docker compose exec web python manage.py seed_phase1
 ```
 
 ### Run in HQ Mode
@@ -60,6 +66,19 @@ STATION_MODE=hq docker compose up --build
 - Health check: http://localhost:8000/health/
 - Health API: http://localhost:8000/api/health/
 - Admin: http://localhost:8000/admin/
+- Sign in: http://localhost:8000/accounts/login/
+- Stations: http://localhost:8000/stations/
+
+`seed_phase1` creates synthetic `DEMO-A` and `DEMO-B` station records and
+three role-based demo accounts. It generates and prints passwords only for
+newly created demo users; store them securely. HQ-mode accounts must enroll
+an authenticator on their first sign-in. Configure HQ with HTTPS in deployment.
+
+Station users see records scoped to their assigned station. HQ Admin users can
+view all stations and configure station records. Writes through model save,
+delete, and many-to-many operations generate metadata-only audit events; raw
+SQL and ORM bulk insert/update operations bypass Django model signals and are
+not yet covered.
 
 ### Run Tests
 
@@ -109,7 +128,7 @@ black --check .
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Foundation | ✅ Complete |
-| 1 | Core (accounts, roles, audit) | ⏳ Pending |
+| 1 | Core (accounts, roles, audit) | ✅ Complete |
 | 2 | Sync engine | ⏳ Pending |
 | 3 | Assets and maintenance | ⏳ Pending |
 | 4 | Telemetry and digital twin | ⏳ Pending |

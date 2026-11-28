@@ -1,10 +1,14 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="htmx-config" content='{"selfRequestsOnly": true}'>
     <title>{% block title %}AntarcticaMS{% endblock %}</title>
+    <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+    <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
     <style>
         /* Minimal CSS — keeps pages lightweight for satellite links */
         :root {
@@ -104,6 +108,17 @@
             border-collapse: collapse;
         }
 
+        nav {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        button {
+            padding: 0.4rem 0.7rem;
+            cursor: pointer;
+        }
+
         th,
         td {
             text-align: left;
@@ -114,12 +129,34 @@
     {% block extra_css %}{% endblock %}
 </head>
 
-<body>
+<body hx-boost="true">
     <header>
         <h1>🏔️ AntarcticaMS</h1>
-        <span class="badge badge-{{ STATION_MODE }}">{{ STATION_MODE }}</span>
+        <nav aria-label="Account">
+            <span class="badge badge-{{ STATION_MODE }}">{{ STATION_MODE }}</span>
+            {% if user.is_authenticated %}
+            <a href="{% url 'stations:list' %}">Stations</a>
+            <span>{{ user.get_username }}{% if ACCOUNT_ROLE %} — {{ ACCOUNT_ROLE }}{% endif %}</span>
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit">Sign out</button>
+            </form>
+            {% else %}
+            <a href="{% url 'accounts:login' %}">Sign in</a>
+            {% endif %}
+        </nav>
     </header>
     <main>
+        {% if messages %}
+        <section aria-label="Notifications">
+            {% for message in messages %}
+            <div role="status" x-data="{ visible: true }" x-show="visible">
+                {{ message }}
+                <button type="button" x-on:click="visible = false">Dismiss</button>
+            </div>
+            {% endfor %}
+        </section>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
     <footer>

@@ -19,9 +19,8 @@ RUN pip install --no-cache-dir -r requirements/dev.txt
 
 COPY . .
 
-# Collect static in build (silent, ignore errors for missing dirs)
-RUN mkdir -p staticfiles static && \
-    python manage.py collectstatic --noinput 2>/dev/null || true
+# Collect static assets for WhiteNoise (including offline JS libraries).
+RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 

@@ -63,6 +63,19 @@ class TestLandingPage(TestCase):
         assert response.status_code == 200
         content = response.content.decode()
         assert "AntarcticaMS" in content
+        assert "/static/vendor/htmx.min.js" in content
+        assert "/static/vendor/alpine.min.js" in content
+        assert 'hx-boost="true"' in content
+
+
+@override_settings(DEBUG=True, WHITENOISE_USE_FINDERS=True)
+class TestLocalFrontendAssets(TestCase):
+    def test_frontend_libraries_are_served_locally(self) -> None:
+        for asset in ("htmx.min.js", "alpine.min.js"):
+            response = self.client.get(f"/static/vendor/{asset}")
+            self.assertEqual(response.status_code, 200)
+            content = b"".join(response.streaming_content)
+            self.assertGreater(len(content), 10_000)
 
 
 class TestStationModeSettings(TestCase):

@@ -20,6 +20,7 @@
 | Active stations | Maitri, Bharati | Configurable; new stations added via admin, not code |
 | Station crew size | ~25 per station | Used for capacity planning only |
 | Field devices per station | ~10 | Tablets, rugged laptops for field use |
+| Phase 1 demo stations | `DEMO-A`, `DEMO-B` | Synthetic records only; not a description of real station locations or operations |
 
 ## Software
 
@@ -36,7 +37,8 @@
 | Assumption | Default | Notes |
 |---|---|---|
 | Medical data encryption | AES-256 field-level | Implementation in Phase 5 |
-| 2FA at HQ | TOTP-based | Implementation in Phase 1 |
+| 2FA at HQ | TOTP-based through an authenticator app | Users enroll on first HQ sign-in; protect HQ with HTTPS in deployment |
+| Audit event contents | Actor, station, model, object ID, action, and timestamp only | Field values are intentionally excluded; ORM bulk writes and raw SQL bypass model signals |
 | Station auth | Username + password | No internet for external OAuth |
 
 ## Legal / Regulatory

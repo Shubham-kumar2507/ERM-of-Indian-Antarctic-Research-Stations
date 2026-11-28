@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Stations — AntarcticaMS{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h2>Stations</h2>
+    {% if user.profile.role == "hq_admin" %}
+    <p><a href="{% url 'stations:create' %}">Configure a station</a></p>
+    {% endif %}
+    {% if stations %}
+    <table>
+        <thead><tr><th>Code</th><th>Name</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for station in stations %}
+            <tr>
+                <td>{{ station.code }}</td>
+                <td>{{ station.name }}</td>
+                <td>{% if station.is_active %}Active{% else %}Inactive{% endif %}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No stations are assigned to this account.</p>
+    {% endif %}
+</section>
+{% endblock %}
