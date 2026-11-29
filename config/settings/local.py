@@ -1,3 +1,4 @@
+
 """
 Local development settings — runs on SQLite with in-memory caching and channels.
 Allows running the entire AntarcticaMS platform without external PostgreSQL/Redis.
@@ -12,13 +13,13 @@ ALLOWED_HOSTS = ["*"]
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",  # noqa: F405
     },
 }
 
 # Remove GIS app when using standard SQLite
 INSTALLED_APPS = [
-    app for app in INSTALLED_APPS if app != "django.contrib.gis"
+    app for app in INSTALLED_APPS if app != "django.contrib.gis"  # noqa: F405
 ]
 
 # Use in-memory cache
