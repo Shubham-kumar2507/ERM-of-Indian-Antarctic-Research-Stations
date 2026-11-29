@@ -3,7 +3,7 @@ Local development settings — runs on SQLite with in-memory caching and channel
 Allows running the entire AntarcticaMS platform without external PostgreSQL/Redis.
 """
 
-from .station import *  # noqa: F401, F403
+from .station import *  # noqa: F401, F403, F405
 
 DEBUG = True
 ALLOWED_HOSTS = ["*"]
