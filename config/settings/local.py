@@ -1,4 +1,3 @@
-
 """
 Local development settings — runs on SQLite with in-memory caching and channels.
 Allows running the entire AntarcticaMS platform without external PostgreSQL/Redis.

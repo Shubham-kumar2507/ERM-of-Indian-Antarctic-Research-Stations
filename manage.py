@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python
 """Django management script for AntarcticaMS."""
 
@@ -16,9 +15,7 @@ def main() -> None:
         "hq": "config.settings.hq",
     }
 
-    settings_module = settings_map.get(
-        default_settings, "config.settings.station"
-    )
+    settings_module = settings_map.get(default_settings, "config.settings.station")
 
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", settings_module)
 

@@ -22,16 +22,14 @@ class Command(BaseCommand):
 
         with connection.cursor() as cursor:
             cursor.execute("CREATE EXTENSION IF NOT EXISTS timescaledb;")
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT create_hypertable(
                     'telemetry_sensorreading',
                     'timestamp',
                     if_not_exists => TRUE,
                     migrate_data => TRUE
                 );
-                """
-            )
+                """)
         self.stdout.write(
             self.style.SUCCESS(
                 "TimescaleDB hypertable configured for telemetry_sensorreading."

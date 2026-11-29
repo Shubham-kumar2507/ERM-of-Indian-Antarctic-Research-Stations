@@ -281,9 +281,9 @@ def get_predictive_alerts(
             advisories.append(
                 {
                     "category": "fuel",
-                    "severity": "critical"
-                    if fuel["days_remaining"] < 25
-                    else "warning",
+                    "severity": (
+                        "critical" if fuel["days_remaining"] < 25 else "warning"
+                    ),
                     "confidence": 0.91,
                     "station": station.code,
                     "title": f"{station.name}: Fuel reserve {fuel['days_remaining']} days",
