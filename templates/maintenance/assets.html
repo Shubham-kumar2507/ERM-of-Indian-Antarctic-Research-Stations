@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Equipment & Predictive Maintenance — AntarcticaMS{% endblock %}
+{% block nav_maintenance %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🔧 Equipment Asset Registry &amp; Predictive AI</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Vehicles, generators, snow-melters, and scientific instruments</p>
+            </div>
+            <a href="{% url 'maintenance:work_orders' %}" class="hud-btn hud-btn-aurora">📋 Work Order Board →</a>
+        </div>
+    </section>
+
+    {% if predictive_flags %}
+    <section class="hud-card hud-card-critical">
+        <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.95rem;">🧠 AI Predictive Maintenance Flags</h3>
+        {% for f in predictive_flags %}
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; padding:0.55rem 0; border-bottom:1px solid rgba(245,158,11,0.18);">
+            <div>
+                <span class="hud-badge badge-amber">{{ f.get_flag_type_display }} · {{ f.confidence|floatformat:2 }}</span>
+                <strong style="margin-left:0.4rem;">{{ f.asset.name }} ({{ f.asset.asset_tag }})</strong>
+                <div style="font-size:0.78rem; color:var(--text-muted);">{{ f.details }} — <em>{{ f.recommended_action }}</em></div>
+            </div>
+            <form method="post" style="margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="address_flag">
+                <input type="hidden" name="flag_id" value="{{ f.pk }}">
+                <button type="submit" class="hud-btn hud-btn-aurora" style="padding:0.25rem 0.65rem; font-size:0.75rem;">Create Work Order</button>
+            </form>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="hud-card">
+        <table class="hud-table">
+            <thead><tr><th>Tag</th><th>Asset</th><th>Station</th><th>Category</th><th>Criticality</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for a in assets %}
+                <tr>
+                    <td class="font-mono" style="color:var(--cyan);">{{ a.asset_tag }}</td>
+                    <td><strong>{{ a.name }}</strong><br><small style="color:var(--text-muted);">{{ a.manufacturer }} {{ a.model_number }}</small></td>
+                    <td class="font-mono">{{ a.station.code|upper }}</td>
+                    <td>{{ a.category.name }}</td>
+                    <td><span class="hud-badge {% if a.criticality == 'critical' %}badge-red{% elif a.criticality == 'high' %}badge-amber{% else %}badge-ice{% endif %}">{{ a.criticality }}</span></td>
+                    <td><span class="hud-badge {% if a.status == 'operational' %}badge-aurora{% else %}badge-amber{% endif %}">{{ a.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">No equipment assets registered.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

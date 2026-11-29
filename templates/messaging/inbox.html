@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Low-Bandwidth Comms & Sync — AntarcticaMS{% endblock %}
+{% block nav_msg %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">💬 Store-and-Forward Comms &amp; Delta Sync</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Zstandard compressed payloads · SHA-256 delta hashing · Queued messages: <strong style="color:var(--aurora);">{{ queued_count }}</strong></p>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+                <form method="post" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="trigger_sync">
+                    <button type="submit" class="hud-btn hud-btn-aurora">🛰️ Flush Satellite Delta Sync</button>
+                </form>
+                <a href="{% url 'messaging:task_board' %}" class="hud-btn">📌 Shared Task Board →</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Transmit Compressed Message</h3>
+            <form method="post" style="display:grid; gap:0.6rem;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="send_message">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                    <select name="station_id" class="hud-input">
+                        <option value="">All Stations (Broadcast)</option>
+                        {% for s in stations %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}
+                    </select>
+                    <select name="priority" class="hud-input">
+                        <option value="normal">Normal Priority</option>
+                        <option value="high">High Priority</option>
+                        <option value="urgent">Urgent (Pre-empt Sync)</option>
+                    </select>
+                </div>
+                <input type="text" name="subject" placeholder="Subject..." class="hud-input" required>
+                <textarea name="body" rows="3" placeholder="Message body (automatically compressed via zstd/zlib)..." class="hud-input" required></textarea>
+                <button type="submit" class="hud-btn hud-btn-aurora">Queue for Satellite Sync</button>
+            </form>
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--aurora); margin-top:0; font-size:0.95rem;">📢 Station &amp; HQ Bulletins</h3>
+            {% for a in announcements %}
+            <div style="padding:0.5rem 0; border-bottom:1px solid rgba(0,229,255,0.1);">
+                <span class="hud-badge {% if a.priority == 'critical' %}badge-red{% elif a.priority == 'important' %}badge-amber{% else %}badge-cyan{% endif %}">{{ a.priority }}</span>
+                <strong style="margin-left:0.4rem;">{{ a.title }}</strong>
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.2rem;">{{ a.body }}</div>
+            </div>
+            {% empty %}
+            <p style="color:var(--text-muted);">No announcements.</p>
+            {% endfor %}
+        </section>
+    </div>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Message Queue &amp; Compression</h3>
+            <table class="hud-table">
+                <thead><tr><th>Subject</th><th>From</th><th>Ratio</th><th>Sync Status</th></tr></thead>
+                <tbody>
+                {% for m in inbox_messages %}
+                    <tr>
+                        <td><strong>{{ m.subject }}</strong><br><small style="color:var(--text-muted);">{{ m.body|truncatewords:14 }}</small></td>
+                        <td>{{ m.sender.username }}</td>
+                        <td class="font-mono" style="color:var(--aurora);">{{ m.compression_ratio }}x</td>
+                        <td><span class="hud-badge {% if m.sync_status == 'synced' %}badge-aurora{% else %}badge-amber{% endif %}">{{ m.sync_status }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">Inbox empty.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Satellite Delta-Sync Log</h3>
+            <table class="hud-table">
+                <thead><tr><th>Station</th><th>Direction</th><th>Records</th><th>Bytes</th><th>Ratio</th></tr></thead>
+                <tbody>
+                {% for log in sync_logs %}
+                    <tr>
+                        <td class="font-mono">{{ log.station.code|upper }}</td>
+                        <td>{{ log.get_direction_display }}</td>
+                        <td class="font-mono">{{ log.records_count }}</td>
+                        <td class="font-mono">{{ log.bytes_transferred }} B</td>
+                        <td class="font-mono" style="color:var(--aurora);">{{ log.compression_ratio|default:"1.0" }}x</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" style="color:var(--text-muted);">No sync batches recorded yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}

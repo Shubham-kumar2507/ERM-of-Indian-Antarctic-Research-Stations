@@ -14,6 +14,7 @@ class Role(models.TextChoices):
     ENGINEER = "engineer", "Engineer"
     DOCTOR = "doctor", "Doctor"
     SCIENTIST = "scientist", "Scientist"
+    LOGISTICS = "logistics", "Logistics Officer"
     HQ_ADMIN = "hq_admin", "HQ Admin"
     VIEWER = "viewer", "Viewer"
 
@@ -40,7 +41,7 @@ class AccountProfile(models.Model):
         verbose_name_plural = "account profiles"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(role__in=Role.values),
+                condition=models.Q(role__in=Role.values),
                 name="accounts_profile_role_valid",
             )
         ]

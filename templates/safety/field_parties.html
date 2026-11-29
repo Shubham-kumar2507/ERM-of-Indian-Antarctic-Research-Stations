@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Field Parties & Geofencing — AntarcticaMS{% endblock %}
+{% block nav_safety %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🧭 Expedition Field Parties &amp; Geofences</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Live GPS check-in logs, communication schedules, and safe-zone boundaries</p>
+            </div>
+            <a href="{% url 'safety:sos' %}" class="hud-btn hud-btn-danger">🆘 SOS Command</a>
+        </div>
+    </section>
+
+    <div class="grid-auto grid-2">
+        {% for party in parties %}
+        <section class="hud-card {% if party.status == 'overdue' %}hud-card-critical{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="hud-badge badge-cyan">{{ party.station.code|upper }}</span>
+                <span class="hud-badge {% if party.status == 'overdue' %}badge-red{% elif party.status == 'deployed' %}badge-aurora{% else %}badge-ice{% endif %}">{{ party.status }}</span>
+            </div>
+            <h3 style="margin:0.45rem 0 0.2rem;">{{ party.name }}</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.6rem;">Leader: {{ party.leader.username }} · {{ party.purpose }}</p>
+            <div class="font-mono" style="font-size:0.75rem; color:var(--ice); margin-bottom:0.65rem;">
+                Return ETA: {{ party.expected_return|date:"Y-m-d H:i" }} UTC · {{ party.communication_schedule }}
+            </div>
+
+            <form method="post" style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+                {% csrf_token %}
+                <input type="hidden" name="party_id" value="{{ party.pk }}">
+                <input type="number" step="0.0001" name="latitude" value="{{ party.station.latitude|default:-70.7 }}" class="hud-input" style="width:105px; padding:0.25rem;">
+                <input type="number" step="0.0001" name="longitude" value="{{ party.station.longitude|default:11.7 }}" class="hud-input" style="width:105px; padding:0.25rem;">
+                <input type="text" name="conditions" placeholder="Weather/terrain..." class="hud-input" style="flex:1; padding:0.25rem;">
+                <button type="submit" class="hud-btn hud-btn-aurora" style="padding:0.25rem 0.65rem; font-size:0.75rem;">Log Check-In</button>
+            </form>
+
+            {% for ci in party.check_ins.all|slice:":3" %}
+            <div class="font-mono" style="font-size:0.74rem; padding:0.3rem 0; border-top:1px solid rgba(0,229,255,0.08);">
+                {{ ci.timestamp|date:"M d H:i" }} · ({{ ci.latitude|floatformat:3 }}, {{ ci.longitude|floatformat:3 }}) — {{ ci.conditions }}
+            </div>
+            {% endfor %}
+        </section>
+        {% empty %}
+        <div class="hud-card">No field parties recorded.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

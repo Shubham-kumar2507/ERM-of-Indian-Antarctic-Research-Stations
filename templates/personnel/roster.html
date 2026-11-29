@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Personnel Roster — AntarcticaMS{% endblock %}
+{% block nav_personnel %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">👥 Expedition Roster, Skills &amp; Handover</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Summer &amp; wintering teams · Duty schedules, certifications, and arrival/departure handovers</p>
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+                <a href="{% url 'personnel:roster' %}" class="hud-btn {% if not team_filter %}hud-btn-aurora{% endif %}">All</a>
+                <a href="?team=wintering" class="hud-btn {% if team_filter == 'wintering' %}hud-btn-aurora{% endif %}">Wintering</a>
+                <a href="?team=summer" class="hud-btn {% if team_filter == 'summer' %}hud-btn-aurora{% endif %}">Summer</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid-auto grid-3">
+        {% for m in members %}
+        <div class="hud-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="hud-badge badge-cyan">{{ m.station.code|upper }} · {{ m.get_team_type_display }}</span>
+                <span class="hud-badge {% if m.is_currently_present %}badge-aurora{% else %}badge-ice{% endif %}">{% if m.is_currently_present %}ON ICE{% else %}DEPARTED{% endif %}</span>
+            </div>
+            <h3 style="margin:0.5rem 0 0.15rem;">{{ m.user.get_full_name|default:m.user.username }}</h3>
+            <div style="color:var(--ice); font-size:0.84rem;">{{ m.designation }} · {{ m.department }}</div>
+            <div class="font-mono" style="font-size:0.74rem; color:var(--text-muted); margin:0.4rem 0;">
+                Quarters: {{ m.accommodation_details|default:"Assigned" }} · Blood: {{ m.blood_group|default:"—" }}
+            </div>
+            <div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-bottom:0.6rem;">
+                {% for cert in m.certifications.all %}
+                <span class="hud-badge badge-ice" style="font-size:0.66rem;">{{ cert.skill_name }}</span>
+                {% endfor %}
+            </div>
+            <form method="post" style="display:flex; gap:0.35rem; align-items:center; border-top:1px solid rgba(0,229,255,0.1); padding-top:0.5rem; margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="member_id" value="{{ m.pk }}">
+                <select name="handover_status" class="hud-input" style="padding:0.25rem; font-size:0.74rem;">
+                    {% for val, lbl in m.HandoverStatus.choices %}
+                    <option value="{{ val }}" {% if m.handover_status == val %}selected{% endif %}>Handover: {{ lbl }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="hud-btn" style="padding:0.25rem 0.55rem; font-size:0.72rem;">Update</button>
+            </form>
+        </div>
+        {% empty %}
+        <div class="hud-card">No expedition members registered.</div>
+        {% endfor %}
+    </div>
+
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Active Duty Roster</h3>
+        <table class="hud-table">
+            <thead><tr><th>Date</th><th>Station</th><th>Member</th><th>Shift</th><th>Assignment</th></tr></thead>
+            <tbody>
+            {% for d in duties %}
+                <tr>
+                    <td class="font-mono">{{ d.date }}</td>
+                    <td class="font-mono">{{ d.station.code|upper }}</td>
+                    <td>{{ d.member.user.get_full_name|default:d.member.user.username }}</td>
+                    <td><span class="hud-badge badge-ice">{{ d.get_shift_display }}</span></td>
+                    <td>{{ d.duty_type }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" style="color:var(--text-muted);">No duty shifts scheduled.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Environmental Waste & Impact Log — AntarcticaMS{% endblock %}
+{% block nav_env %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--aurora); margin:0;">🌿 Environmental Compliance &amp; Waste Tracking</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Aligned with Antarctic Treaty &amp; Madrid Protocol (Annex III Waste Disposal)</p>
+            </div>
+            <a href="{% url 'environmental:compliance' %}" class="hud-btn hud-btn-aurora">📜 Treaty Compliance Reports →</a>
+        </div>
+
+        <form method="post" style="display:flex; gap:0.55rem; flex-wrap:wrap; margin-top:1rem; align-items:center;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="log_waste">
+            <select name="station_id" class="hud-input" style="width:auto;">
+                {% for s in stations %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}
+            </select>
+            <select name="waste_type" class="hud-input" style="width:auto;">
+                {% for val, lbl in waste_types %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+            </select>
+            <input type="number" step="0.1" name="quantity" placeholder="Qty" class="hud-input" style="width:90px;" required>
+            <select name="disposal_method" class="hud-input" style="width:auto;">
+                {% for val, lbl in disposal_methods %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="hud-btn hud-btn-aurora">+ Log Waste Stream</button>
+        </form>
+    </section>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Waste Register</h3>
+            <table class="hud-table">
+                <thead><tr><th>Station</th><th>Type</th><th>Quantity</th><th>Method</th><th>Date</th></tr></thead>
+                <tbody>
+                {% for w in waste_records %}
+                    <tr>
+                        <td class="font-mono">{{ w.station.code|upper }}</td>
+                        <td>{{ w.get_waste_type_display }}</td>
+                        <td class="font-mono">{{ w.quantity }} {{ w.unit }}</td>
+                        <td>{{ w.get_disposal_method_display }}</td>
+                        <td class="font-mono">{{ w.generated_date|date:"Y-m-d" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" style="color:var(--text-muted);">No waste entries logged.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.95rem;">Environmental Impact Logs</h3>
+            <table class="hud-table">
+                <thead><tr><th>Station</th><th>Event</th><th>Severity</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for imp in impact_logs %}
+                    <tr>
+                        <td class="font-mono">{{ imp.station.code|upper }}</td>
+                        <td>{{ imp.get_event_type_display }}<br><small style="color:var(--text-muted);">{{ imp.description|truncatewords:12 }}</small></td>
+                        <td><span class="hud-badge {% if imp.severity == 'major' or imp.severity == 'significant' %}badge-red{% else %}badge-amber{% endif %}">{{ imp.severity }}</span></td>
+                        <td><span class="hud-badge badge-ice">{{ imp.get_status_display }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--aurora);">No impact incidents reported.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}

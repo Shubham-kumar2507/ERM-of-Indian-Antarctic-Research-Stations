@@ -2,147 +2,60 @@
 
 **Indian Antarctic Remote Management System**
 
-An offline-first platform for managing Indian Antarctic research stations
-(Maitri, Bharati) from NCPOR HQ in Goa over intermittent satellite links.
+A deployment-ready, offline-first platform for managing Indian Antarctic research stations (**Bharati** and **Maitri**) from **NCPOR HQ (Goa)** over intermittent satellite links.
 
-## Architecture
+## Features
 
-- **One codebase, two modes**: `STATION_MODE=station` for Antarctic bases,
-  `STATION_MODE=hq` for NCPOR headquarters.
-- **Offline-first**: Every feature works without internet at the station.
-- **Store-and-forward sync**: Priority-based data synchronization over
-  satellite with conflict resolution.
+1. **Mission Control Dashboard (`/dashboard/`)** — Live station status cards for Bharati & Maitri (temperature, wind chill, power load, fuel level, water & snow-melt supply, building & generator health), interactive 3D Antarctica globe with station & field-party markers, live scrolling event ticker, and alert center.
+2. **IoT Telemetry & Monitoring (`/telemetry/`, `/api/telemetry/`)** — MQTT (`Mosquitto`) and HTTP sensor ingestion, TimescaleDB hypertable initialization (`init_timescaledb`), WebSockets via Django Channels, threshold alert rules, and z-score/moving-average anomaly detection.
+3. **Energy & Utilities Management (`/dashboard/energy/`)** — Diesel, solar, and wind generation mix tracking, waste-heat recovery monitoring, and fuel burn-rate forecasting (*"Fuel lasts X days at current burn rate"*).
+4. **Inventory & Logistics (`/inventory/`, `/logistics/`)** — Stock catalog with expiry tracking, auto-reorder alerts, QR/barcode lookup, expedition cargo manifests, and ship/aircraft schedules.
+5. **Personnel Management (`/personnel/`)** — Summer and wintering expedition rosters, skill certifications, duty rosters, quarters, and handover tracking.
+6. **Health & Telemedicine (`/medical/`)** — Field-level Fernet/AES encrypted medical records restricted by RBAC (`doctor`, `station_leader`, `hq_admin`), medicine stock register, mainland tele-consultation requests, and MEDEVAC workflows.
+7. **Safety & Emergency Response (`/safety/`)** — SOS emergency button with multi-step escalation chain, field-party GPS check-ins, geofencing, blizzard/whiteout alerts, evacuation checklists, and emergency drills.
+8. **Research Project Management (`/research/`)** — Antarctic research projects, permits, instrument bookings, ice-core/water sample logs, dataset uploads, and publication tracking.
+9. **Equipment & Maintenance (`/maintenance/`)** — Asset registry, Kanban work orders, preventive maintenance schedules, and AI predictive maintenance flags.
+10. **Environmental Compliance (`/environmental/`)** — Waste tracking & environmental impact log aligned with the Antarctic Treaty & Madrid Protocol (Annex III & V), ASPA/ASMA monitoring, and auto-generated compliance reports.
+11. **Low-Bandwidth Communication (`/messaging/`)** — Store-and-forward messaging with zstd/zlib compression, SHA-256 delta sync logs, station announcements, and shared Kanban task boards.
+12. **Administration, Security & Reports (`/accounts/security/`, `/reports/`)** — RBAC (`hq_admin`, `station_leader`, `engineer`, `scientist`, `doctor`, `logistics`, `viewer`), metadata-only audit log, HQ TOTP 2FA, and PDF / Excel (`.xlsx`) / CSV / JSON exports.
+13. **AI Copilot & Digital Twin (`/dashboard/digital-twin/`, `/api/ai/query/`)** — Natural-language assistant (`"Show me Maitri's power usage this week"`), predictive risk advisories, and interactive station digital twin schematic.
 
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Backend | Python 3.12, Django 5, DRF |
-| Database | PostgreSQL 16 + PostGIS + TimescaleDB + pgvector |
-| Task Queue | Celery + Redis |
-| Real-time | Django Channels, MQTT (Mosquitto) |
-| Frontend | HTMX + Alpine.js (server-rendered, PWA) |
-| Maps | MapLibre |
-| Containers | Docker Compose |
-| Testing | pytest-django |
-| Linting | ruff, black |
-
-HTMX 2.0.11 and Alpine.js 3.17.5 are served from `static/vendor/` so the
-server-rendered interface does not require a third-party CDN. Their license
-notices are included alongside the assets. Docker's web image collects these
-assets and WhiteNoise serves them locally.
-
-## Quick Start
-
-### Prerequisites
-
-- Docker and Docker Compose v2+
-- Git
-
-### Run in Station Mode (default)
+## Quick Start (Docker Compose)
 
 ```bash
-# Copy and configure environment
 cp .env.example .env
 
-# Start all services
+# Station Mode (default — offline-first)
 docker compose up --build
 
-# In another terminal — run migrations and seed
-docker compose exec web python manage.py migrate
-docker compose exec web python manage.py seed_phase0
-docker compose exec web python manage.py seed_phase1
-```
-
-### Run in HQ Mode
-
-```bash
+# Or HQ Mode (Goa — enforces 2FA TOTP)
 STATION_MODE=hq docker compose up --build
 ```
 
-### Access
-
-- Landing page: http://localhost:8000/
-- Health check: http://localhost:8000/health/
-- Health API: http://localhost:8000/api/health/
-- Admin: http://localhost:8000/admin/
-- Sign in: http://localhost:8000/accounts/login/
-- Stations: http://localhost:8000/stations/
-
-`seed_phase1` creates synthetic `DEMO-A` and `DEMO-B` station records and
-three role-based demo accounts. It generates and prints passwords only for
-newly created demo users; store them securely. HQ-mode accounts must enroll
-an authenticator on their first sign-in. Configure HQ with HTTPS in deployment.
-
-Station users see records scoped to their assigned station. HQ Admin users can
-view all stations and configure station records. Writes through model save,
-delete, and many-to-many operations generate metadata-only audit events; raw
-SQL and ORM bulk insert/update operations bypass Django model signals and are
-not yet covered.
-
-### Run Tests
+Run migrations, TimescaleDB hypertable setup, and seed Bharati & Maitri demo data:
 
 ```bash
-# Inside the container
-docker compose exec web pytest
-
-# Or locally with a running PostgreSQL + Redis
-pip install -r requirements/dev.txt
-pytest
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py init_timescaledb
+docker compose exec web python manage.py seed_demo
 ```
 
-### Lint
+## Local Development & Tests (SQLite Mode)
 
 ```bash
+# Run full test suite without external PostgreSQL/Redis
+TEST_DB_ENGINE=sqlite python -m pytest -v
+
+# Run lint & formatting checks
 ruff check .
 black --check .
 ```
 
-## Project Structure
+## Access URLs
 
-```
-├── config/                 # Django project configuration
-│   ├── settings/
-│   │   ├── base.py         # Shared settings
-│   │   ├── station.py      # Station-mode overrides
-│   │   └── hq.py           # HQ-mode overrides
-│   ├── urls.py
-│   ├── wsgi.py
-│   ├── asgi.py
-│   └── celery.py
-├── apps/
-│   └── core/               # Health checks, shared utilities
-├── templates/              # Base HTML templates (lightweight)
-├── docker/                 # Docker support files
-├── requirements/           # pip requirements (base + dev)
-├── docs/                   # Documentation
-│   └── ASSUMPTIONS.md      # Configurable assumptions
-├── docker-compose.yml
-├── Dockerfile
-├── manage.py
-└── pyproject.toml          # ruff, black, pytest config
-```
-
-## Phases
-
-| Phase | Description | Status |
-|---|---|---|
-| 0 | Foundation | ✅ Complete |
-| 1 | Core (accounts, roles, audit) | ✅ Complete |
-| 2 | Sync engine | ⏳ Pending |
-| 3 | Assets and maintenance | ⏳ Pending |
-| 4 | Telemetry and digital twin | ⏳ Pending |
-| 5 | Safety and health | ⏳ Pending |
-| 6 | Compliance and science data | ⏳ Pending |
-| 7 | Logistics and voyage planner | ⏳ Pending |
-| 8 | Knowledge and AI copilot | ⏳ Pending |
-| 9 | Hardening and delivery | ⏳ Pending |
-
-## Documentation
-
-- [Assumptions](docs/ASSUMPTIONS.md) — Configurable defaults where real-world
-  data was unavailable.
-
-## License
-
-Proprietary — NCPOR / Indian Antarctic Programme.
+- Landing page: `http://localhost:8000/`
+- Mission Control HUD: `http://localhost:8000/dashboard/`
+- Digital Twin: `http://localhost:8000/dashboard/digital-twin/`
+- Energy & Fuel Forecast: `http://localhost:8000/dashboard/energy/`
+- Health Check (JSON/HTML): `http://localhost:8000/health/` & `http://localhost:8000/api/health/`
+- Admin: `http://localhost:8000/admin/`

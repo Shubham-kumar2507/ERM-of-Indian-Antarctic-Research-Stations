@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Generate Report — AntarcticaMS{% endblock %}
+{% block nav_reports %}active{% endblock %}
+
+{% block content %}
+<section class="hud-card" style="max-width:600px; margin:1.5rem auto;">
+    <h2 class="font-orbitron" style="color:var(--cyan); margin-top:0;">📊 Generate Operational Report</h2>
+    <form method="post" style="display:grid; gap:0.85rem;">
+        {% csrf_token %}
+        <div>
+            <label style="font-size:0.78rem; color:var(--ice);">Report Title (optional)</label>
+            <input type="text" name="title" placeholder="e.g. Bharati Monthly Operations Report" class="hud-input">
+        </div>
+        <div>
+            <label style="font-size:0.78rem; color:var(--ice);">Report Domain</label>
+            <select name="report_type" class="hud-input">
+                {% for val, lbl in report_types %}
+                <option value="{{ val }}">{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label style="font-size:0.78rem; color:var(--ice);">Station Scope</label>
+            <select name="station" class="hud-input">
+                <option value="">All Accessible Stations</option>
+                {% for st in stations %}
+                <option value="{{ st.code }}">{{ st.name }} ({{ st.code|upper }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label style="font-size:0.78rem; color:var(--ice);">Export Format</label>
+            <select name="format" class="hud-input">
+                {% for val, lbl in formats %}
+                <option value="{{ val }}">{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="display:flex; gap:0.65rem;">
+            <button type="submit" class="hud-btn hud-btn-aurora">Generate &amp; Archive</button>
+            <a href="{% url 'reports:list' %}" class="hud-btn">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

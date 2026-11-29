@@ -1,28 +1,41 @@
 {% extends "base.html" %}
-
 {% block title %}Stations — AntarcticaMS{% endblock %}
+{% block nav_stations %}active{% endblock %}
 
 {% block content %}
-<section class="card">
-    <h2>Stations</h2>
-    {% if user.profile.role == "hq_admin" %}
-    <p><a href="{% url 'stations:create' %}">Configure a station</a></p>
-    {% endif %}
+<section class="hud-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+        <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">Antarctic Research Stations</h2>
+        {% if user.profile.role == "hq_admin" %}
+        <a href="{% url 'stations:create' %}" class="hud-btn hud-btn-aurora">+ Configure a station</a>
+        {% endif %}
+    </div>
     {% if stations %}
-    <table>
-        <thead><tr><th>Code</th><th>Name</th><th>Status</th></tr></thead>
+    <table class="hud-table">
+        <thead>
+            <tr><th>Code</th><th>Name</th><th>Type</th><th>Coords</th><th>Status</th><th></th></tr>
+        </thead>
         <tbody>
         {% for station in stations %}
             <tr>
-                <td>{{ station.code }}</td>
-                <td>{{ station.name }}</td>
-                <td>{% if station.is_active %}Active{% else %}Inactive{% endif %}</td>
+                <td class="font-mono" style="color:var(--cyan);">{{ station.code }}</td>
+                <td><strong>{{ station.name }}</strong></td>
+                <td>{{ station.get_station_type_display }}</td>
+                <td class="font-mono">{{ station.latitude|default:"—" }}, {{ station.longitude|default:"—" }}</td>
+                <td>
+                    {% if station.is_active %}
+                    <span class="hud-badge badge-aurora">Active · {{ station.get_operational_status_display }}</span>
+                    {% else %}
+                    <span class="hud-badge badge-amber">Inactive</span>
+                    {% endif %}
+                </td>
+                <td><a href="{% url 'stations:detail' station.code %}" class="hud-btn" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Inspect</a></td>
             </tr>
         {% endfor %}
         </tbody>
     </table>
     {% else %}
-    <p>No stations are assigned to this account.</p>
+    <p style="color:var(--text-muted);">No stations are assigned to this account.</p>
     {% endif %}
 </section>
 {% endblock %}

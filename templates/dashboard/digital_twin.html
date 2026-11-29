@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Digital Twin — AntarcticaMS{% endblock %}
+{% block nav_twin %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;" x-data="{ selectedSubsystem: 'power' }">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <span class="hud-badge badge-cyan">DIGITAL TWIN LIVE TELEMETRY</span>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0.35rem 0 0;">{% if station %}{{ station.name }} Systems Architecture{% else %}Station Digital Twin{% endif %}</h2>
+            </div>
+            <div style="display:flex; gap:0.45rem;">
+                <button type="button" @click="selectedSubsystem = 'power'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'power' }">⚡ Power Loop</button>
+                <button type="button" @click="selectedSubsystem = 'thermal'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'thermal' }">💧 Thermal &amp; Water</button>
+                <button type="button" @click="selectedSubsystem = 'buildings'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'buildings' }">🏢 Modules</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive SVG Digital Twin Schematic -->
+    <section class="hud-card">
+        <svg viewBox="0 0 920 280" style="width:100%; height:auto; max-height:320px;">
+            <defs>
+                <linearGradient id="flowCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#00E5FF"/>
+                    <stop offset="100%" stop-color="#39FF9C"/>
+                </linearGradient>
+            </defs>
+            <!-- Flow lines -->
+            <path d="M 180 75 L 360 75 L 360 140 L 520 140" stroke="url(#flowCyan)" stroke-width="3" fill="none" stroke-dasharray="8 4"/>
+            <path d="M 180 205 L 360 205 L 360 140" stroke="#39FF9C" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
+            <path d="M 670 140 L 740 75" stroke="#7DD3FC" stroke-width="2.5" fill="none"/>
+            <path d="M 670 140 L 740 205" stroke="#F59E0B" stroke-width="2.5" fill="none"/>
+
+            <!-- Nodes -->
+            <g @click="selectedSubsystem = 'power'" style="cursor:pointer;">
+                <rect x="25" y="30" width="160" height="85" rx="8" fill="rgba(10,20,42,0.9)" stroke="#00E5FF" stroke-width="2"/>
+                <text x="40" y="56" fill="#00E5FF" font-family="Orbitron" font-size="11">DIESEL + CHP</text>
+                <text x="40" y="80" fill="#E2F1FF" font-family="JetBrains Mono" font-size="14">{{ twin.subsystems.power_grid.diesel_kw|default:"98" }} kW</text>
+                <text x="40" y="100" fill="#39FF9C" font-family="JetBrains Mono" font-size="10">Gen Health {{ twin.subsystems.power_grid.generator_health_pct|default:"96" }}%</text>
+            </g>
+
+            <g @click="selectedSubsystem = 'power'" style="cursor:pointer;">
+                <rect x="25" y="160" width="160" height="85" rx="8" fill="rgba(10,20,42,0.9)" stroke="#39FF9C" stroke-width="2"/>
+                <text x="40" y="186" fill="#39FF9C" font-family="Orbitron" font-size="11">SOLAR + WIND</text>
+                <text x="40" y="210" fill="#E2F1FF" font-family="JetBrains Mono" font-size="14">{{ twin.subsystems.power_grid.renewable_share_pct|default:"24" }}% Share</text>
+                <text x="40" y="230" fill="#7DD3FC" font-family="JetBrains Mono" font-size="10">S:{{ twin.subsystems.power_grid.solar_kw|default:"18" }} W:{{ twin.subsystems.power_grid.wind_kw|default:"26" }} kW</text>
+            </g>
+
+            <g @click="selectedSubsystem = 'buildings'" style="cursor:pointer;">
+                <rect x="510" y="88" width="170" height="105" rx="10" fill="rgba(0,229,255,0.08)" stroke="#00E5FF" stroke-width="2"/>
+                <text x="530" y="116" fill="#00E5FF" font-family="Orbitron" font-size="12">STATION CORE</text>
+                <text x="530" y="142" fill="#E2F1FF" font-family="JetBrains Mono" font-size="15">Load {{ twin.subsystems.power_grid.load_kw|default:"138" }} kW</text>
+                <text x="530" y="164" fill="#39FF9C" font-family="JetBrains Mono" font-size="11">Indoor {{ twin.subsystems.thermal_water.building_temp_c|default:"20.5" }}°C</text>
+                <text x="530" y="182" fill="#7DD3FC" font-family="JetBrains Mono" font-size="10">Ambient {{ twin.subsystems.thermal_water.ambient_temp_c|default:"-18.4" }}°C</text>
+            </g>
+
+            <g @click="selectedSubsystem = 'thermal'" style="cursor:pointer;">
+                <rect x="735" y="30" width="160" height="85" rx="8" fill="rgba(10,20,42,0.9)" stroke="#7DD3FC" stroke-width="2"/>
+                <text x="750" y="56" fill="#7DD3FC" font-family="Orbitron" font-size="11">SNOW-MELT LOOP</text>
+                <text x="750" y="80" fill="#E2F1FF" font-family="JetBrains Mono" font-size="14">{{ twin.subsystems.thermal_water.water_level_pct|default:"84" }}% Tank</text>
+                <text x="750" y="100" fill="#39FF9C" font-family="JetBrains Mono" font-size="10">{{ twin.subsystems.thermal_water.snow_melt_l|default:"1450" }} L / day</text>
+            </g>
+
+            <g @click="selectedSubsystem = 'thermal'" style="cursor:pointer;">
+                <rect x="735" y="160" width="160" height="85" rx="8" fill="rgba(10,20,42,0.9)" stroke="#F59E0B" stroke-width="2"/>
+                <text x="750" y="186" fill="#F59E0B" font-family="Orbitron" font-size="11">FUEL RESERVE</text>
+                <text x="750" y="210" fill="#E2F1FF" font-family="JetBrains Mono" font-size="14">{{ twin.subsystems.fuel.current_pct|default:"72" }}%</text>
+                <text x="750" y="230" fill="#7DD3FC" font-family="JetBrains Mono" font-size="10">~{{ twin.subsystems.fuel.days_remaining|default:"95" }} days left</text>
+            </g>
+        </svg>
+    </section>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Buildings &amp; Thermal Zones</h3>
+            <table class="hud-table">
+                <thead><tr><th>Module</th><th>Type</th><th>Zone</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for b in twin.buildings %}
+                    <tr>
+                        <td>{{ b.name }}</td>
+                        <td>{{ b.type }}</td>
+                        <td class="font-mono">{{ b.temperature_zone }}</td>
+                        <td><span class="hud-badge {% if b.status == 'operational' %}badge-aurora{% else %}badge-amber{% endif %}">{{ b.status }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No buildings configured.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Critical Station Assets</h3>
+            <table class="hud-table">
+                <thead><tr><th>Tag</th><th>Asset</th><th>Criticality</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for a in twin.assets %}
+                    <tr>
+                        <td class="font-mono" style="color:var(--cyan);">{{ a.tag }}</td>
+                        <td>{{ a.name }}</td>
+                        <td>{{ a.criticality }}</td>
+                        <td><span class="hud-badge {% if a.status == 'operational' %}badge-aurora{% else %}badge-amber{% endif %}">{{ a.status }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No assets linked.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}

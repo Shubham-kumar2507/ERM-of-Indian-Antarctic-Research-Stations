@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Security & RBAC Audit — AntarcticaMS{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">Role-Based Access Control (RBAC)</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">AES/Fernet field-level medical encryption · 2FA TOTP in HQ mode · Station-scoped querysets</p>
+            </div>
+            <span class="hud-badge badge-aurora">SECURITY ACTIVE</span>
+        </div>
+
+        <table class="hud-table">
+            <thead>
+                <tr><th>User</th><th>Current Role</th><th>Station Scope</th>{% if is_hq_admin %}<th>Reassign</th>{% endif %}</tr>
+            </thead>
+            <tbody>
+            {% for prof in profiles %}
+                <tr>
+                    <td class="font-mono">{{ prof.user.username }}</td>
+                    <td><span class="hud-badge badge-cyan">{{ prof.get_role_display }}</span></td>
+                    <td>{% if prof.station %}{{ prof.station.name }}{% else %}HQ-Wide{% endif %}</td>
+                    {% if is_hq_admin %}
+                    <td>
+                        <form method="post" style="display:flex; gap:0.4rem; align-items:center;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update_role">
+                            <input type="hidden" name="user_id" value="{{ prof.user_id }}">
+                            <select name="role" class="hud-input" style="width:auto; padding:0.25rem;">
+                                {% for val, lbl in roles %}
+                                <option value="{{ val }}" {% if prof.role == val %}selected{% endif %}>{{ lbl }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="station_id" class="hud-input" style="width:auto; padding:0.25rem;">
+                                <option value="">HQ Global</option>
+                                {% for st in stations %}
+                                <option value="{{ st.pk }}" {% if prof.station_id == st.pk %}selected{% endif %}>{{ st.code }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="hud-btn" style="padding:0.25rem 0.6rem;">Save</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0;">Metadata-Only Audit Log</h3>
+        <table class="hud-table">
+            <thead><tr><th>Timestamp</th><th>Actor</th><th>Station</th><th>Action</th><th>Model</th><th>Record ID</th></tr></thead>
+            <tbody>
+            {% for ev in audit_events %}
+                <tr>
+                    <td class="font-mono">{{ ev.created_at|date:"Y-m-d H:i:s" }}</td>
+                    <td>{{ ev.actor.username|default:"system" }}</td>
+                    <td>{{ ev.station.code|default:"—" }}</td>
+                    <td><span class="hud-badge badge-ice">{{ ev.action }}</span></td>
+                    <td class="font-mono">{{ ev.model_label }}</td>
+                    <td class="font-mono">#{{ ev.object_id }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">No audit logs recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

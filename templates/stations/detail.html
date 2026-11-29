@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ station.name }} — AntarcticaMS{% endblock %}
+{% block nav_stations %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <span class="hud-badge badge-cyan">{{ station.code|upper }} · {{ station.get_station_type_display }}</span>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0.4rem 0 0;">{{ station.name }}</h2>
+                <p class="font-mono" style="font-size:0.8rem; color:var(--ice); margin:0.25rem 0 0;">
+                    Lat {{ station.latitude|default:"—" }} · Lon {{ station.longitude|default:"—" }} · Elev {{ station.elevation|default:"—" }} m · Link {{ station.satellite_link_type|default:"VSAT" }} ({{ station.bandwidth_kbps }} kbps)
+                </p>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+                <a href="{% url 'dashboard:digital_twin' %}?station={{ station.code }}" class="hud-btn hud-btn-aurora">🧊 Digital Twin</a>
+                <a href="{% url 'dashboard:energy' %}?station={{ station.code }}" class="hud-btn">⚡ Energy</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0;">Buildings &amp; Modules</h3>
+            <table class="hud-table">
+                <thead><tr><th>Name</th><th>Type</th><th>Heating</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for b in buildings %}
+                    <tr>
+                        <td>{{ b.name }}</td>
+                        <td>{{ b.get_building_type_display }}</td>
+                        <td>{% if b.has_heating %}Heated ({{ b.temperature_zone }}){% else %}Unheated{% endif %}</td>
+                        <td><span class="hud-badge {% if b.status == 'operational' %}badge-aurora{% else %}badge-amber{% endif %}">{{ b.get_status_display }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No buildings registered.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0;">Operational Zones</h3>
+            <table class="hud-table">
+                <thead><tr><th>Zone</th><th>Type</th><th>Access</th></tr></thead>
+                <tbody>
+                {% for z in zones %}
+                    <tr>
+                        <td>{{ z.name }}</td>
+                        <td>{{ z.get_zone_type_display }}</td>
+                        <td>{% if z.is_restricted %}<span class="hud-badge badge-amber">Restricted</span>{% else %}<span class="hud-badge badge-ice">Open</span>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3" style="color:var(--text-muted);">No zones registered.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}

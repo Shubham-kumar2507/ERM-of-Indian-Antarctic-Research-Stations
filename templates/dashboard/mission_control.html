@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Mission Control — AntarcticaMS{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.15rem;">
+    <!-- Top Live Event Ticker -->
+    <div class="hud-ticker" hx-get="{% url 'dashboard:ticker' %}" hx-trigger="load, every 30s" hx-swap="innerHTML">
+        <div class="hud-ticker-track font-mono" style="font-size:0.78rem; color:var(--ice);">
+            🛰️ INITIALIZING POLAR TELEMETRY STREAM · BHARATI &amp; MAITRI COMMAND ACTIVE · PRESS CTRL+K FOR COMMAND PALETTE
+        </div>
+    </div>
+
+    <!-- Quick KPI Row -->
+    <div class="grid-auto grid-4">
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Active Stations</div>
+            <div class="font-orbitron" style="font-size:1.75rem; color:var(--cyan); margin:0.2rem 0;">{{ station_summaries|length }}</div>
+            <div class="font-mono" style="font-size:0.75rem; color:var(--aurora);">Bharati &amp; Maitri Telemetry</div>
+        </div>
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Expedition Personnel</div>
+            <div class="font-orbitron" style="font-size:1.75rem; color:var(--aurora); margin:0.2rem 0;">{{ total_personnel }}</div>
+            <div class="font-mono" style="font-size:0.75rem; color:var(--ice);">On-ice active roster</div>
+        </div>
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Field Parties Deployed</div>
+            <div class="font-orbitron" style="font-size:1.75rem; color:var(--ice); margin:0.2rem 0;">{{ field_parties|length }}</div>
+            <div class="font-mono" style="font-size:0.75rem; color:var(--cyan);">Geofence &amp; check-in monitored</div>
+        </div>
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Active Research / Next Supply</div>
+            <div class="font-orbitron" style="font-size:1.75rem; color:var(--cyan); margin:0.2rem 0;">{{ active_projects }}</div>
+            <div class="font-mono" style="font-size:0.75rem; color:var(--ice);">{% if next_expedition %}{{ next_expedition.expedition_number }} ({{ next_expedition.status }}){% else %}No pending voyage{% endif %}</div>
+        </div>
+    </div>
+
+    <!-- Bharati & Maitri Station Live Status Cards with Circular Gauges -->
+    <div class="grid-auto grid-2">
+        {% for s in station_summaries %}
+        <section class="hud-card {% if s.health.active_sos > 0 or s.health.critical_alerts > 0 %}hud-card-critical{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.85rem;">
+                <div>
+                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                        <span class="pulse-dot {% if s.health.critical_alerts > 0 %}crit{% elif s.health.warning_alerts > 0 %}warn{% else %}online{% endif %}"></span>
+                        <h3 class="font-orbitron" style="color:var(--cyan); margin:0;">{{ s.station.name }}</h3>
+                        <span class="hud-badge badge-ice">{{ s.station.code|upper }}</span>
+                    </div>
+                    <div class="font-mono" style="font-size:0.74rem; color:var(--text-muted); margin-top:0.2rem;">
+                        {{ s.station.latitude }}°, {{ s.station.longitude }}° · Occupancy {{ s.station.occupancy }}/{{ s.station.max_capacity }}
+                    </div>
+                </div>
+                <a href="{% url 'stations:detail' s.station.code %}" class="hud-btn" style="padding:0.25rem 0.55rem; font-size:0.74rem;">Details →</a>
+            </div>
+
+            <!-- Circular Gauges -->
+            <div class="grid-auto grid-4" style="gap:0.65rem; margin-bottom:0.9rem;">
+                {% with temp=s.telemetry.temperature.value|default:-18.4 chill=s.telemetry.wind_chill.value|default:-27.2 load=s.telemetry.power_load.value|default:142 gen=s.health.generator_health|default:96 %}
+                <div class="gauge-wrap">
+                    <svg width="78" height="78" viewBox="0 0 80 80">
+                        <circle class="gauge-ring-bg" cx="40" cy="40" r="32"/>
+                        <circle class="gauge-ring-val" cx="40" cy="40" r="32" stroke="#7DD3FC" stroke-dasharray="201" stroke-dashoffset="72"/>
+                    </svg>
+                    <div class="font-mono" style="font-size:0.85rem; color:var(--ice); margin-top:-48px; margin-bottom:26px;">{{ temp }}°C</div>
+                    <span style="font-size:0.7rem; color:var(--text-muted);">AMBIENT</span>
+                </div>
+                <div class="gauge-wrap">
+                    <svg width="78" height="78" viewBox="0 0 80 80">
+                        <circle class="gauge-ring-bg" cx="40" cy="40" r="32"/>
+                        <circle class="gauge-ring-val" cx="40" cy="40" r="32" stroke="#00E5FF" stroke-dasharray="201" stroke-dashoffset="54"/>
+                    </svg>
+                    <div class="font-mono" style="font-size:0.85rem; color:var(--cyan); margin-top:-48px; margin-bottom:26px;">{{ chill }}°C</div>
+                    <span style="font-size:0.7rem; color:var(--text-muted);">WIND CHILL</span>
+                </div>
+                <div class="gauge-wrap">
+                    <svg width="78" height="78" viewBox="0 0 80 80">
+                        <circle class="gauge-ring-bg" cx="40" cy="40" r="32"/>
+                        <circle class="gauge-ring-val" cx="40" cy="40" r="32" stroke="#39FF9C" stroke-dasharray="201" stroke-dashoffset="62"/>
+                    </svg>
+                    <div class="font-mono" style="font-size:0.85rem; color:var(--aurora); margin-top:-48px; margin-bottom:26px;">{{ load }}kW</div>
+                    <span style="font-size:0.7rem; color:var(--text-muted);">POWER LOAD</span>
+                </div>
+                <div class="gauge-wrap">
+                    <svg width="78" height="78" viewBox="0 0 80 80">
+                        <circle class="gauge-ring-bg" cx="40" cy="40" r="32"/>
+                        <circle class="gauge-ring-val" cx="40" cy="40" r="32" stroke="#39FF9C" stroke-dasharray="201" stroke-dashoffset="18"/>
+                    </svg>
+                    <div class="font-mono" style="font-size:0.85rem; color:var(--aurora); margin-top:-48px; margin-bottom:26px;">{{ gen }}%</div>
+                    <span style="font-size:0.7rem; color:var(--text-muted);">GEN HEALTH</span>
+                </div>
+                {% endwith %}
+            </div>
+
+            <!-- Fuel, Water & Snow-Melt, Building Health -->
+            <div style="display:grid; gap:0.55rem; font-size:0.8rem;">
+                <div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.2rem;">
+                        <span style="color:var(--ice);">⛽ Fuel Reserve (~{{ s.fuel_forecast.days_remaining }} days left)</span>
+                        <span class="font-mono" style="color:var(--aurora);">{{ s.fuel_forecast.current_pct }}%</span>
+                    </div>
+                    <div class="fuel-bar-track"><div class="fuel-bar-fill" style="width:{{ s.fuel_forecast.current_pct }}%;"></div></div>
+                </div>
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; padding-top:0.25rem; border-top:1px solid rgba(0,229,255,0.1);">
+                    <span>💧 Water: <strong class="font-mono">{{ s.telemetry.water_level.value|default:"82" }}%</strong></span>
+                    <span>❄️ Snow-Melt: <strong class="font-mono">{{ s.telemetry.snow_melt.value|default:"1450" }} L</strong></span>
+                    <span>🏢 Buildings: <strong class="font-mono">{{ s.health.buildings_ok }}/{{ s.health.buildings_total }} OK</strong></span>
+                </div>
+            </div>
+        </section>
+        {% empty %}
+        <div class="hud-card">No stations configured. Run <code>python manage.py seed_demo</code> to populate Bharati &amp; Maitri.</div>
+        {% endfor %}
+    </div>
+
+    <!-- 3D Interactive Antarctica Globe + Power Chart -->
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;">🌍 Interactive 3D Antarctica Globe</h3>
+                <span class="font-mono" style="font-size:0.72rem; color:var(--text-muted);">Drag to rotate · Cyan=Station · Green=Field Party</span>
+            </div>
+            <div id="globe-container" style="height:290px; width:100%;"></div>
+        </section>
+
+        <section class="hud-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;">⚡ 7-Day Power Load Profile</h3>
+                <a href="{% url 'dashboard:energy' %}" class="hud-btn" style="padding:0.2rem 0.55rem; font-size:0.72rem;">Energy &amp; Fuel →</a>
+            </div>
+            <div id="power-mix-chart" style="height:290px; width:100%;"></div>
+        </section>
+    </div>
+
+    <!-- Alert Center & AI Predictive Advisories -->
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;">🚨 Alert Center</h3>
+                <a href="{% url 'telemetry:alerts' %}" class="hud-btn" style="padding:0.2rem 0.55rem; font-size:0.72rem;">All Alerts</a>
+            </div>
+            {% for alert in alerts %}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.5rem 0; border-bottom:1px solid rgba(0,229,255,0.08);">
+                <div>
+                    <span class="hud-badge {% if alert.severity == 'critical' %}badge-red{% elif alert.severity == 'warning' %}badge-amber{% else %}badge-cyan{% endif %}">{{ alert.severity }}</span>
+                    <strong style="margin-left:0.35rem; font-size:0.84rem;">{{ alert.title }}</strong>
+                    <div style="font-size:0.75rem; color:var(--text-muted);">{{ alert.station.code|upper }} · {{ alert.created_at|date:"M d H:i" }} UTC</div>
+                </div>
+                <form method="post" action="{% url 'telemetry:acknowledge' alert.pk %}" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'dashboard:mission_control' %}">
+                    <button type="submit" class="hud-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem;">Ack</button>
+                </form>
+            </div>
+            {% empty %}
+            <p style="color:var(--aurora); font-size:0.85rem;">✅ All telemetry systems nominal — zero unacknowledged alerts.</p>
+            {% endfor %}
+        </section>
+
+        <section class="hud-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+                <h3 class="font-orbitron" style="color:var(--aurora); margin:0; font-size:0.95rem;">🧠 AI Predictive Risk Layer</h3>
+                <span class="hud-badge badge-aurora">LIVE INFERENCE</span>
+            </div>
+            {% for adv in predictive_alerts %}
+            <div style="padding:0.55rem 0; border-bottom:1px solid rgba(0,229,255,0.08);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="hud-badge {% if adv.severity == 'critical' %}badge-red{% else %}badge-amber{% endif %}">{{ adv.category }} · {{ adv.confidence|floatformat:2 }}</span>
+                    <a href="{{ adv.url }}" style="font-size:0.74rem; color:var(--cyan); text-decoration:none;">Inspect →</a>
+                </div>
+                <div style="font-size:0.84rem; font-weight:600; margin-top:0.25rem;">{{ adv.title }}</div>
+                <div style="font-size:0.76rem; color:var(--text-muted);">{{ adv.recommendation }}</div>
+            </div>
+            {% empty %}
+            <p style="color:var(--aurora); font-size:0.85rem;">No predictive risks flagged across station subsystems.</p>
+            {% endfor %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const markers = {{ globe_markers_json|safe }};
+    if (window.initAntarcticaGlobe) {
+        window.initAntarcticaGlobe("globe-container", markers);
+    }
+    const powerData = {{ power_chart_json|safe }};
+    const labels = (powerData.series || []).map(p => p.t);
+    const values = (powerData.series || []).map(p => p.value);
+    if (window.renderPolarChart) {
+        window.renderPolarChart("power-mix-chart", labels, [
+            { name: "Station Load (kW)", data: values, color: "#00E5FF", area: true }
+        ]);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Alert Center — AntarcticaMS{% endblock %}
+{% block nav_telemetry %}active{% endblock %}
+
+{% block content %}
+<section class="hud-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🚨 Telemetry Alert Center</h2>
+        <div style="display:flex; gap:0.45rem;">
+            <a href="{% url 'telemetry:alerts' %}?show=active" class="hud-btn {% if show_filter == 'active' %}hud-btn-aurora{% endif %}">Unacknowledged</a>
+            <a href="{% url 'telemetry:alerts' %}?show=all" class="hud-btn {% if show_filter == 'all' %}hud-btn-aurora{% endif %}">All History</a>
+        </div>
+    </div>
+
+    <table class="hud-table">
+        <thead><tr><th>Severity</th><th>Station</th><th>Title</th><th>Message</th><th>Raised</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for alert in alerts %}
+            <tr>
+                <td><span class="hud-badge {% if alert.severity == 'critical' %}badge-red{% elif alert.severity == 'warning' %}badge-amber{% else %}badge-cyan{% endif %}">{{ alert.severity }}</span></td>
+                <td class="font-mono">{{ alert.station.code|upper }}</td>
+                <td><strong>{{ alert.title }}</strong></td>
+                <td style="font-size:0.8rem; color:var(--text-muted);">{{ alert.message }}</td>
+                <td class="font-mono" style="font-size:0.76rem;">{{ alert.created_at|date:"Y-m-d H:i" }}</td>
+                <td>
+                    {% if alert.is_acknowledged %}
+                    <span class="hud-badge badge-aurora">Ack by {{ alert.acknowledged_by.username|default:"staff" }}</span>
+                    {% else %}
+                    <form method="post" action="{% url 'telemetry:acknowledge' alert.pk %}" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="hud-btn" style="padding:0.25rem 0.55rem; font-size:0.74rem;">Acknowledge</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" style="color:var(--aurora);">No matching alerts found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

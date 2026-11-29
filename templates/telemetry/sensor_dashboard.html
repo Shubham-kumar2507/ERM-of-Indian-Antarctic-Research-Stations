@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}IoT Telemetry & Sensors — AntarcticaMS{% endblock %}
+{% block nav_telemetry %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">📡 IoT Sensor Telemetry &amp; MQTT Stream</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Live MQTT + HTTP ingest · Threshold monitoring &amp; anomaly detection</p>
+            </div>
+            <a href="{% url 'telemetry:alerts' %}" class="hud-btn">🔔 View Alert Center</a>
+        </div>
+    </section>
+
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Historical Telemetry Curves</h3>
+        <div id="telemetry-history-chart" style="height:260px;"></div>
+    </section>
+
+    <div class="grid-auto grid-3">
+        {% for card in sensor_cards %}
+        <div class="hud-card {% if card.status_state == 'critical' %}hud-card-critical{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="font-mono" style="font-size:0.74rem; color:var(--ice);">{{ card.sensor.station.code|upper }} · {{ card.sensor.code }}</span>
+                <span class="pulse-dot {% if card.status_state == 'critical' %}crit{% elif card.status_state == 'warning' %}warn{% else %}online{% endif %}"></span>
+            </div>
+            <h4 style="margin:0.35rem 0 0.2rem;">{{ card.sensor.name }}</h4>
+            <div class="font-mono" style="font-size:1.65rem; color:{% if card.status_state == 'critical' %}var(--red){% elif card.status_state == 'warning' %}var(--amber){% else %}var(--aurora){% endif %};">
+                {% if card.latest %}{{ card.latest.value|floatformat:1 }} {{ card.sensor.unit }}{% else %}—{% endif %}
+            </div>
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:0.25rem;">
+                {{ card.sensor.location_description|default:"Station Sensor" }}
+                {% if card.latest %} · {{ card.latest.timestamp|date:"M d H:i" }} UTC{% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="hud-card">No active sensors configured.</div>
+        {% endfor %}
+    </div>
+
+    {% if sensor_cards %}
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Ingest Telemetry Packet (HTTP Simulator)</h3>
+        <form method="post" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
+            {% csrf_token %}
+            <div style="flex:1; min-width:220px;">
+                <label style="font-size:0.76rem; color:var(--ice);">Sensor</label>
+                <select name="sensor_code" class="hud-input">
+                    {% for card in sensor_cards %}
+                    <option value="{{ card.sensor.code }}">{{ card.sensor.station.code|upper }} — {{ card.sensor.name }} ({{ card.sensor.unit }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="width:160px;">
+                <label style="font-size:0.76rem; color:var(--ice);">Reading Value</label>
+                <input type="number" step="0.01" name="value" class="hud-input" required placeholder="0.0">
+            </div>
+            <button type="submit" class="hud-btn hud-btn-aurora">Transmit Reading</button>
+        </form>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const raw = {{ chart_series_json|safe }};
+    const keys = Object.keys(raw);
+    if (!keys.length || !window.renderPolarChart) return;
+    const labels = raw[keys[0]].points.map(p => p.t);
+    const colors = ["#00E5FF", "#39FF9C", "#7DD3FC", "#F59E0B"];
+    const series = keys.slice(0, 4).map((k, idx) => ({
+        name: raw[k].name,
+        data: raw[k].points.map(p => p.v),
+        color: colors[idx % colors.length]
+    }));
+    window.renderPolarChart("telemetry-history-chart", labels, series);
+});
+</script>
+{% endblock %}

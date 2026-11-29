@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Expeditions & Cargo Logistics — AntarcticaMS{% endblock %}
+{% block nav_logistics %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🚢 Expedition Voyages, Flights &amp; Cargo Manifests</h2>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Ship &amp; IL-76/Basler flight scheduling, cargo manifest allocation, and supply burn forecasts</p>
+    </section>
+
+    <div class="grid-auto grid-2">
+        {% for exp in expeditions %}
+        <section class="hud-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="hud-badge badge-cyan">{{ exp.expedition_number }} · {{ exp.get_transport_type_display }}</span>
+                <span class="hud-badge badge-aurora">{{ exp.get_status_display }}</span>
+            </div>
+            <h3 style="margin:0.5rem 0 0.25rem;">{{ exp.name }}</h3>
+            <p class="font-mono" style="font-size:0.78rem; color:var(--ice); margin:0 0 0.6rem;">
+                Vessel: {{ exp.vessel_name|default:"TBD" }} · {{ exp.origin }} → {{ exp.destination }}
+            </p>
+            <table class="hud-table">
+                <thead><tr><th>Cargo</th><th>Qty</th><th>Weight</th><th>Priority</th></tr></thead>
+                <tbody>
+                {% for c in exp.cargo.all %}
+                    <tr>
+                        <td>{{ c.description }}</td>
+                        <td class="font-mono">{{ c.quantity }}</td>
+                        <td class="font-mono">{{ c.weight_kg }} kg</td>
+                        <td><span class="hud-badge {% if c.priority == 'critical' %}badge-red{% elif c.priority == 'urgent' %}badge-amber{% else %}badge-ice{% endif %}">{{ c.priority }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No cargo items manifested.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        {% empty %}
+        <div class="hud-card">No expeditions scheduled.</div>
+        {% endfor %}
+    </div>
+
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Ship &amp; Flight Schedules</h3>
+        <table class="hud-table">
+            <thead><tr><th>Name</th><th>Mode</th><th>Route</th><th>Departure</th><th>Arrival</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for s in shipments %}
+                <tr>
+                    <td>{{ s.name }}</td>
+                    <td>{{ s.get_transport_type_display }}</td>
+                    <td>{{ s.origin }} → {{ s.destination }}</td>
+                    <td class="font-mono">{{ s.scheduled_departure|date:"Y-m-d H:i" }}</td>
+                    <td class="font-mono">{{ s.scheduled_arrival|date:"Y-m-d H:i" }}</td>
+                    <td><span class="hud-badge badge-cyan">{{ s.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">No shipment legs scheduled.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

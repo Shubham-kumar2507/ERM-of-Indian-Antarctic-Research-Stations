@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics Exports — AntarcticaMS{% endblock %}
+{% block nav_reports %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">📊 Operational Reports &amp; Exports</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Export station telemetry, inventory, maintenance, safety, and compliance logs to PDF, Excel (.xlsx), CSV, or JSON</p>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <a href="/api/reports/export/?type=station_status&format=pdf" class="hud-btn">⚡ Quick PDF</a>
+                <a href="/api/reports/export/?type=inventory_status&format=excel" class="hud-btn">⚡ Quick Excel</a>
+                <a href="{% url 'reports:generate' %}" class="hud-btn hud-btn-aurora">+ Generate Custom Report</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Generated Report Archive</h3>
+        <table class="hud-table">
+            <thead><tr><th>Title</th><th>Type</th><th>Format</th><th>Station</th><th>Size</th><th>Generated</th><th>Download</th></tr></thead>
+            <tbody>
+            {% for r in reports %}
+                <tr>
+                    <td><strong>{{ r.title }}</strong></td>
+                    <td>{{ r.get_report_type_display }}</td>
+                    <td><span class="hud-badge badge-cyan">{{ r.format|upper }}</span></td>
+                    <td class="font-mono">{{ r.station.code|upper|default:"ALL" }}</td>
+                    <td class="font-mono">{{ r.file_size }} B</td>
+                    <td class="font-mono">{{ r.generated_at|date:"Y-m-d H:i" }}</td>
+                    <td><a href="{% url 'reports:download' r.pk %}" class="hud-btn hud-btn-aurora" style="padding:0.2rem 0.55rem; font-size:0.74rem;">Download</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" style="color:var(--text-muted);">No reports generated yet. Use Quick PDF/Excel or Generate Custom Report above.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

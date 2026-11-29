@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-
 {% block title %}Configure station — AntarcticaMS{% endblock %}
+{% block nav_stations %}active{% endblock %}
 
 {% block content %}
-<section class="card">
-    <h2>Configure a station</h2>
-    <form method="post">
+<section class="hud-card" style="max-width:620px; margin:1.5rem auto;">
+    <h2 class="font-orbitron" style="color:var(--cyan); margin-top:0;">Configure a station</h2>
+    <form method="post" style="display:grid; gap:0.75rem;">
         {% csrf_token %}
         {{ form.as_p }}
-        <button type="submit">Save station</button>
+        <button type="submit" class="hud-btn hud-btn-aurora">Save station</button>
     </form>
 </section>
 {% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Research Projects & Science Data — AntarcticaMS{% endblock %}
+{% block nav_research %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🔬 Antarctic Research Projects, Samples &amp; Publications</h2>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Permits, PI assignments, instrument bookings, ice-core/water sample chain-of-custody, datasets, and publications</p>
+    </section>
+
+    <div class="grid-auto grid-2">
+        {% for p in projects %}
+        <section class="hud-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="hud-badge badge-cyan">{{ p.station.code|upper }} · {{ p.get_discipline_display }}</span>
+                <span class="hud-badge badge-aurora">{{ p.get_status_display }}</span>
+            </div>
+            <h3 style="margin:0.45rem 0 0.25rem;">{{ p.title }}</h3>
+            <p style="font-size:0.8rem; color:var(--ice); margin:0 0 0.4rem;">PI: {{ p.principal_investigator.get_full_name|default:p.principal_investigator.username }} ({{ p.institution }})</p>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin:0 0 0.5rem;">{{ p.description|truncatewords:26 }}</p>
+            <div class="font-mono" style="font-size:0.74rem; color:var(--aurora);">
+                Permit: {{ p.permit_number|default:"Pending" }}{% if p.permit_valid_until %} · Valid until {{ p.permit_valid_until }}{% endif %}
+            </div>
+        </section>
+        {% empty %}
+        <div class="hud-card">No research projects found.</div>
+        {% endfor %}
+    </div>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Log Field / Lab Sample</h3>
+            <form method="post" style="display:grid; gap:0.55rem;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="log_sample">
+                <select name="project_id" class="hud-input" required>
+                    {% for p in projects %}
+                    <option value="{{ p.pk }}">{{ p.title }}</option>
+                    {% endfor %}
+                </select>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                    <input type="text" name="sample_id" placeholder="Sample ID (e.g. ICE-2026-09)" class="hud-input" required>
+                    <select name="sample_type" class="hud-input">
+                        <option value="ice_core">Ice Core</option>
+                        <option value="water">Water</option>
+                        <option value="rock">Rock</option>
+                        <option value="soil">Soil</option>
+                        <option value="biological">Biological</option>
+                        <option value="atmospheric">Atmospheric</option>
+                    </select>
+                </div>
+                <input type="text" name="collection_location" placeholder="Collection location / GPS sector" class="hud-input" required>
+                <input type="text" name="description" placeholder="Sample notes & storage..." class="hud-input" required>
+                <button type="submit" class="hud-btn hud-btn-aurora">Log Sample</button>
+            </form>
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Recent Samples &amp; Publications</h3>
+            <table class="hud-table">
+                <thead><tr><th>ID</th><th>Type</th><th>Location</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for s in samples|slice:":6" %}
+                    <tr>
+                        <td class="font-mono" style="color:var(--cyan);">{{ s.sample_id }}</td>
+                        <td>{{ s.get_sample_type_display }}</td>
+                        <td>{{ s.collection_location }}</td>
+                        <td><span class="hud-badge badge-ice">{{ s.get_analysis_status_display }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No samples logged.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% if publications %}
+            <div style="margin-top:0.85rem; padding-top:0.65rem; border-top:1px solid var(--border-hud);">
+                <strong style="font-size:0.8rem; color:var(--aurora);">Publications &amp; Datasets:</strong>
+                {% for pub in publications|slice:":3" %}
+                <div style="font-size:0.78rem; color:var(--ice); margin-top:0.25rem;">• {{ pub.title }} ({{ pub.status }})</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

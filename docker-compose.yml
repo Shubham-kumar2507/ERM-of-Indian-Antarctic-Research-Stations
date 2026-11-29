@@ -1,9 +1,9 @@
 # ===========================================================================
-# AntarcticaMS — Docker Compose
+# AntarcticaMS — Production / Deployment Docker Compose
 # ===========================================================================
 # Usage:
-#   Station mode: STATION_MODE=station docker compose up
-#   HQ mode:      STATION_MODE=hq docker compose up
+#   Station mode: STATION_MODE=station docker compose up --build
+#   HQ mode:      STATION_MODE=hq docker compose up --build
 # ===========================================================================
 
 services:
@@ -19,7 +19,7 @@ services:
     volumes:
       - pgdata:/home/postgres/pgdata/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-antarcticams}" ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-antarcticams}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -30,7 +30,7 @@ services:
     ports:
       - "6379:6379"
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -44,18 +44,20 @@ services:
     volumes:
       - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
 
-  # --- Django Web ---
+  # --- Django ASGI Web (HTTP + WebSockets) ---
   web:
     build: .
     command: >
       sh -c "python manage.py migrate --noinput &&
+             python manage.py init_timescaledb || true &&
              python manage.py collectstatic --noinput &&
-             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --reload"
+             daphne -b 0.0.0.0 -p 8000 config.asgi:application"
     environment:
       STATION_MODE: ${STATION_MODE:-station}
       DJANGO_SETTINGS_MODULE: config.settings.${STATION_MODE:-station}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-secret-key-not-for-production}
-      DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-dev-field-encryption-key-change-me}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
       POSTGRES_DB: ${POSTGRES_DB:-antarcticams}
       POSTGRES_USER: ${POSTGRES_USER:-antarcticams}
@@ -71,10 +73,41 @@ services:
       - "8000:8000"
     volumes:
       - .:/app
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     depends_on:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      mqtt:
+        condition: service_started
+
+  # --- MQTT Telemetry Listener ---
+  mqtt-listener:
+    build: .
+    command: python manage.py run_mqtt_listener
+    environment:
+      STATION_MODE: ${STATION_MODE:-station}
+      DJANGO_SETTINGS_MODULE: config.settings.${STATION_MODE:-station}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-secret-key-not-for-production}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-dev-field-encryption-key-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-antarcticams}
+      POSTGRES_USER: ${POSTGRES_USER:-antarcticams}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-antarcticams}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+    volumes:
+      - .:/app
+    restart: unless-stopped
+    depends_on:
+      db:
         condition: service_healthy
       mqtt:
         condition: service_started
@@ -87,6 +120,7 @@ services:
       STATION_MODE: ${STATION_MODE:-station}
       DJANGO_SETTINGS_MODULE: config.settings.${STATION_MODE:-station}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-secret-key-not-for-production}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-dev-field-encryption-key-change-me}
       POSTGRES_DB: ${POSTGRES_DB:-antarcticams}
       POSTGRES_USER: ${POSTGRES_USER:-antarcticams}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-antarcticams}
@@ -113,6 +147,7 @@ services:
       STATION_MODE: ${STATION_MODE:-station}
       DJANGO_SETTINGS_MODULE: config.settings.${STATION_MODE:-station}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-secret-key-not-for-production}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-dev-field-encryption-key-change-me}
       POSTGRES_DB: ${POSTGRES_DB:-antarcticams}
       POSTGRES_USER: ${POSTGRES_USER:-antarcticams}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-antarcticams}
@@ -131,4 +166,3 @@ services:
 
 volumes:
   pgdata:
-

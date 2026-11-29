@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Shared Task Board — AntarcticaMS{% endblock %}
+{% block nav_msg %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">📌 Shared Operations Task Board</h2>
+            <a href="{% url 'messaging:inbox' %}" class="hud-btn">← Comms &amp; Delta Sync</a>
+        </div>
+        {% if active_board %}
+        <form method="post" style="display:flex; gap:0.55rem; flex-wrap:wrap; margin-top:0.85rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_task">
+            <input type="hidden" name="board_id" value="{{ active_board.pk }}">
+            <input type="text" name="title" placeholder="New shared task..." class="hud-input" style="flex:1; min-width:200px;" required>
+            <select name="priority" class="hud-input" style="width:auto;">
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+            </select>
+            <button type="submit" class="hud-btn hud-btn-aurora">+ Add Task</button>
+        </form>
+        {% endif %}
+    </section>
+
+    <div class="grid-auto grid-4">
+        {% for col_title, col_tasks, next_st in ""|make_list %}{% endfor %}
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--ice); margin-top:0; font-size:0.85rem;">TO DO ({{ todo_tasks|length }})</h3>
+            {% for t in todo_tasks %}
+            <div style="padding:0.55rem; margin-bottom:0.5rem; border-radius:6px; background:rgba(5,11,24,0.65); border:1px solid var(--border-hud);">
+                <div style="font-size:0.84rem; font-weight:600;">{{ t.title }}</div>
+                <form method="post" style="margin-top:0.35rem;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="move_task">
+                    <input type="hidden" name="task_id" value="{{ t.pk }}">
+                    <input type="hidden" name="status" value="in_progress">
+                    <button type="submit" class="hud-btn" style="padding:0.15rem 0.45rem; font-size:0.7rem;">Start →</button>
+                </form>
+            </div>
+            {% empty %}<p style="color:var(--text-muted); font-size:0.78rem;">Empty</p>{% endfor %}
+        </section>
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.85rem;">IN PROGRESS ({{ in_progress_tasks|length }})</h3>
+            {% for t in in_progress_tasks %}
+            <div style="padding:0.55rem; margin-bottom:0.5rem; border-radius:6px; background:rgba(5,11,24,0.65); border:1px solid var(--border-hud);">
+                <div style="font-size:0.84rem; font-weight:600;">{{ t.title }}</div>
+                <form method="post" style="margin-top:0.35rem;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="move_task">
+                    <input type="hidden" name="task_id" value="{{ t.pk }}">
+                    <input type="hidden" name="status" value="done">
+                    <button type="submit" class="hud-btn hud-btn-aurora" style="padding:0.15rem 0.45rem; font-size:0.7rem;">Done ✓</button>
+                </form>
+            </div>
+            {% empty %}<p style="color:var(--text-muted); font-size:0.78rem;">Empty</p>{% endfor %}
+        </section>
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.85rem;">REVIEW ({{ review_tasks|length }})</h3>
+            {% for t in review_tasks %}
+            <div style="padding:0.55rem; margin-bottom:0.5rem; border-radius:6px; background:rgba(5,11,24,0.65); border:1px solid var(--border-hud);">
+                <div style="font-size:0.84rem; font-weight:600;">{{ t.title }}</div>
+            </div>
+            {% empty %}<p style="color:var(--text-muted); font-size:0.78rem;">Empty</p>{% endfor %}
+        </section>
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--aurora); margin-top:0; font-size:0.85rem;">DONE ({{ done_tasks|length }})</h3>
+            {% for t in done_tasks %}
+            <div style="padding:0.55rem; margin-bottom:0.5rem; border-radius:6px; background:rgba(5,11,24,0.65); border:1px solid rgba(57,255,156,0.2);">
+                <div style="font-size:0.84rem; font-weight:600;">{{ t.title }}</div>
+            </div>
+            {% empty %}<p style="color:var(--text-muted); font-size:0.78rem;">Empty</p>{% endfor %}
+        </section>
+    </div>
+</div>
+{% endblock %}

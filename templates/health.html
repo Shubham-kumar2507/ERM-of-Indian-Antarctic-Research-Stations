@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Health — AntarcticaMS{% endblock %}
+{% block title %}System Health — AntarcticaMS{% endblock %}
 {% block content %}
-<div class="card">
-    <h2>System Health</h2>
-    <table>
+<div class="hud-card" style="max-width:760px; margin:1.5rem auto;">
+    <h2 class="font-orbitron" style="color:var(--cyan); margin-top:0;">System Health</h2>
+    <table class="hud-table">
         <thead>
             <tr>
                 <th>Check</th>
@@ -13,15 +13,15 @@
         <tbody>
             {% for name, detail in checks.items %}
             <tr>
-                <td>{{ name }}</td>
+                <td class="font-mono">{{ name }}</td>
                 <td>
                     {% if detail.status == "ok" %}
-                    <span class="badge badge-ok">OK</span>
+                    <span class="hud-badge badge-ok">OK</span>
                     {% elif detail == "station" or detail == "hq" %}
-                    <span class="badge badge-{{ detail }}">{{ detail }}</span>
+                    <span class="hud-badge badge-{{ detail }}">{{ detail }}</span>
                     {% else %}
-                    <span class="badge badge-error">ERROR</span>
-                    {% if detail.detail %}<br><small>{{ detail.detail }}</small>{% endif %}
+                    <span class="hud-badge badge-error">ERROR</span>
+                    {% if detail.detail %}<br><small style="color:var(--amber);">{{ detail.detail }}</small>{% endif %}
                     {% endif %}
                 </td>
             </tr>
@@ -31,9 +31,9 @@
     <p style="margin-top:1rem;">
         Overall:
         {% if healthy %}
-        <span class="badge badge-ok">Healthy</span>
+        <span class="hud-badge badge-ok">Healthy</span>
         {% else %}
-        <span class="badge badge-error">Unhealthy</span>
+        <span class="hud-badge badge-error">Unhealthy</span>
         {% endif %}
     </p>
 </div>

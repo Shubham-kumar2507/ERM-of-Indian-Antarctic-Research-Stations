@@ -5,8 +5,11 @@ Shared between station and HQ modes. Mode-specific overrides live in
 station.py and hq.py.
 """
 
+import importlib.util
 import os
 from pathlib import Path
+
+from celery.schedules import crontab
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -20,6 +23,7 @@ SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "insecure-dev-key-change-me-in-production",
 )
+FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() in ("true", "1", "yes")
 ALLOWED_HOSTS: list[str] = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 
@@ -31,6 +35,8 @@ STATION_MODE: str = os.environ.get("STATION_MODE", "station")  # "station" | "hq
 # ---------------------------------------------------------------------------
 # Application definition
 # ---------------------------------------------------------------------------
+_HAS_CHANNELS = importlib.util.find_spec("channels") is not None
+
 INSTALLED_APPS = [
     # Django built-ins
     "django.contrib.admin",
@@ -45,10 +51,23 @@ INSTALLED_APPS = [
     "django_extensions",
     "django_otp",
     "django_otp.plugins.otp_totp",
+    *(["channels"] if _HAS_CHANNELS else []),
     # Project apps
     "apps.accounts.apps.AccountsConfig",
     "apps.stations.apps.StationsConfig",
     "apps.core",
+    "apps.telemetry.apps.TelemetryConfig",
+    "apps.inventory.apps.InventoryConfig",
+    "apps.logistics.apps.LogisticsConfig",
+    "apps.personnel.apps.PersonnelConfig",
+    "apps.health.apps.HealthConfig",
+    "apps.safety.apps.SafetyConfig",
+    "apps.research.apps.ResearchConfig",
+    "apps.maintenance.apps.MaintenanceConfig",
+    "apps.environmental.apps.EnvironmentalConfig",
+    "apps.messaging.apps.MessagingConfig",
+    "apps.reports.apps.ReportsConfig",
+    "apps.dashboard.apps.DashboardConfig",
 ]
 
 MIDDLEWARE = [
@@ -103,14 +122,30 @@ DATABASES = {
 }
 
 # ---------------------------------------------------------------------------
-# Cache — Redis
+# Cache & Channels — Redis
 # ---------------------------------------------------------------------------
+REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+        "LOCATION": REDIS_URL,
     },
 }
+
+if importlib.util.find_spec("channels_redis") is not None:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        },
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer",
+        },
+    }
 
 # ---------------------------------------------------------------------------
 # Celery
@@ -123,6 +158,69 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "UTC"
+
+CELERY_BEAT_SCHEDULE = {
+    "check-alert-rules": {
+        "task": "apps.telemetry.tasks.check_alert_rules",
+        "schedule": 60.0,
+    },
+    "detect-anomalies": {
+        "task": "apps.telemetry.tasks.detect_anomalies",
+        "schedule": 300.0,
+    },
+    "aggregate-readings": {
+        "task": "apps.telemetry.tasks.aggregate_readings",
+        "schedule": crontab(minute=0),
+    },
+    "check-expiring-items": {
+        "task": "apps.inventory.tasks.check_expiring_items",
+        "schedule": crontab(hour=6, minute=0),
+    },
+    "generate-reorder-alerts": {
+        "task": "apps.inventory.tasks.generate_reorder_alerts",
+        "schedule": crontab(hour=7, minute=0),
+    },
+    "calculate-supply-forecasts": {
+        "task": "apps.logistics.tasks.calculate_supply_forecasts",
+        "schedule": crontab(day_of_week=1, hour=3),
+    },
+    "check-overdue-parties": {
+        "task": "apps.safety.tasks.check_overdue_parties",
+        "schedule": 1800.0,
+    },
+    "generate-work-orders": {
+        "task": "apps.maintenance.tasks.generate_work_orders_from_schedule",
+        "schedule": crontab(hour=5, minute=0),
+    },
+    "check-warranty-expiry": {
+        "task": "apps.maintenance.tasks.check_warranty_expiry",
+        "schedule": crontab(day_of_week=0, hour=4),
+    },
+    "flag-overdue-maintenance": {
+        "task": "apps.maintenance.tasks.flag_overdue_maintenance",
+        "schedule": crontab(hour=5, minute=30),
+    },
+    "compress-messages": {
+        "task": "apps.messaging.tasks.compress_pending_messages",
+        "schedule": 600.0,
+    },
+    "sync-messages": {
+        "task": "apps.messaging.tasks.sync_messages",
+        "schedule": 900.0,
+    },
+    "generate-compliance-report": {
+        "task": "apps.environmental.tasks.generate_compliance_report",
+        "schedule": crontab(day_of_month=1, hour=2),
+    },
+    "generate-scheduled-reports": {
+        "task": "apps.reports.tasks.generate_scheduled_reports",
+        "schedule": crontab(hour=2, minute=0),
+    },
+    "cleanup-old-reports": {
+        "task": "apps.reports.tasks.cleanup_old_reports",
+        "schedule": crontab(day_of_month=1, hour=1),
+    },
+}
 
 # ---------------------------------------------------------------------------
 # MQTT (Mosquitto) — used by telemetry ingest
@@ -148,7 +246,7 @@ REST_FRAMEWORK = {
 # Authentication
 # ---------------------------------------------------------------------------
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "core:landing"
+LOGIN_REDIRECT_URL = "dashboard:mission_control"
 LOGOUT_REDIRECT_URL = "core:landing"
 OTP_TOTP_ISSUER = "AntarcticaMS"
 

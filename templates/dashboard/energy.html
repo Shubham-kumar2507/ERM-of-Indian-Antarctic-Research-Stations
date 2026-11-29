@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Energy & Fuel Forecasting — AntarcticaMS{% endblock %}
+{% block nav_energy %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">⚡ Energy, Fuel Forecasting &amp; Utilities</h2>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin:0.2rem 0 0;">
+                    {% if station %}{{ station.name }} ({{ station.code|upper }}){% endif %} · Diesel / Solar / Wind hybrid mix &amp; waste-heat recovery
+                </p>
+            </div>
+            <span class="hud-badge {% if fuel.status == 'critical' %}badge-red{% elif fuel.status == 'warning' %}badge-amber{% else %}badge-aurora{% endif %}">
+                FUEL RESERVE: ~{{ fuel.days_remaining }} DAYS
+            </span>
+        </div>
+    </section>
+
+    <div class="grid-auto grid-4">
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted);">DIESEL GENERATION</div>
+            <div class="font-mono" style="font-size:1.5rem; color:var(--cyan);">{{ power.metrics.diesel_output.current|default:"0" }} kW</div>
+        </div>
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted);">SOLAR + WIND RENEWABLE</div>
+            <div class="font-mono" style="font-size:1.5rem; color:var(--aurora);">{{ power.renewable_share_pct|default:"0" }}%</div>
+            <div style="font-size:0.74rem; color:var(--ice);">Solar {{ power.metrics.solar_output.current|default:"0" }} kW · Wind {{ power.metrics.wind_output.current|default:"0" }} kW</div>
+        </div>
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted);">WASTE-HEAT RECOVERY</div>
+            <div class="font-mono" style="font-size:1.5rem; color:var(--ice);">{{ power.waste_heat_recovery_kw|default:"0" }} kW</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">Heating &amp; snow-melt loop</div>
+        </div>
+        <div class="hud-card">
+            <div style="font-size:0.72rem; color:var(--text-muted);">FUEL BURN FORECAST</div>
+            <div class="font-mono" style="font-size:1.5rem; color:var(--aurora);">{{ fuel.days_remaining }} days</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">{{ fuel.liters_remaining|floatformat:0 }} L @ {{ fuel.daily_burn_liters|floatformat:0 }} L/day</div>
+        </div>
+    </div>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">14-Day Fuel Depletion Projection (%)</h3>
+            <div id="fuel-chart" style="height:260px;"></div>
+        </section>
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">7-Day Power Demand Curve (kW)</h3>
+            <div id="energy-load-chart" style="height:260px;"></div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const fuel = {{ fuel_json|safe }};
+    const power = {{ power_json|safe }};
+    if (window.renderPolarChart) {
+        window.renderPolarChart("fuel-chart", (fuel.projection || []).map(p => p.day), [
+            { name: "Projected Fuel %", data: (fuel.projection || []).map(p => p.fuel_pct), color: "#39FF9C", area: true }
+        ]);
+        window.renderPolarChart("energy-load-chart", (power.series || []).map(p => p.t), [
+            { name: "Power Load (kW)", data: (power.series || []).map(p => p.value), color: "#00E5FF", area: true }
+        ]);
+    }
+});
+</script>
+{% endblock %}

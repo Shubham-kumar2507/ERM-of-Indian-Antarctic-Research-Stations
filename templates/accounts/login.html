@@ -1,25 +1,28 @@
 {% extends "base.html" %}
-
 {% block title %}Sign in — AntarcticaMS{% endblock %}
 
 {% block content %}
-<section class="card">
-    <h2>Sign in</h2>
+<section class="hud-card" style="max-width:440px; margin:3rem auto; padding:2rem;">
+    <div style="text-align:center; margin-bottom:1.25rem;">
+        <span class="hud-badge badge-{{ STATION_MODE }}">{{ STATION_MODE }} AUTH GATE</span>
+        <h2 class="font-orbitron" style="color:var(--cyan); margin:0.75rem 0 0.25rem;">Operator Sign in</h2>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin:0;">AntarcticaMS Polar Command Network</p>
+    </div>
     {% if form.errors %}
-    <p role="alert">Username or password was not accepted.</p>
+    <p role="alert" class="hud-badge badge-error" style="width:100%; justify-content:center; margin-bottom:1rem;">Username or password was not accepted.</p>
     {% endif %}
-    <form method="post">
+    <form method="post" style="display:grid; gap:0.9rem;">
         {% csrf_token %}
-        <p>
-            <label for="{{ form.username.id_for_label }}">Username</label>
-            {{ form.username }}
-        </p>
-        <p>
-            <label for="{{ form.password.id_for_label }}">Password</label>
-            {{ form.password }}
-        </p>
+        <div>
+            <label for="{{ form.username.id_for_label }}" style="display:block; font-size:0.8rem; color:var(--ice); margin-bottom:0.3rem;">Username</label>
+            <input type="text" name="username" id="{{ form.username.id_for_label }}" class="hud-input" required autofocus>
+        </div>
+        <div>
+            <label for="{{ form.password.id_for_label }}" style="display:block; font-size:0.8rem; color:var(--ice); margin-bottom:0.3rem;">Password</label>
+            <input type="password" name="password" id="{{ form.password.id_for_label }}" class="hud-input" required>
+        </div>
         <input type="hidden" name="next" value="{{ next }}">
-        <button type="submit">Sign in</button>
+        <button type="submit" class="hud-btn hud-btn-aurora" style="width:100%; padding:0.65rem;">Authenticate &amp; Enter HUD</button>
     </form>
 </section>
 {% endblock %}

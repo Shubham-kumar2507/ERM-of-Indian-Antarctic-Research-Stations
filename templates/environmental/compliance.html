@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Antarctic Treaty Compliance — AntarcticaMS{% endblock %}
+{% block nav_env %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--aurora); margin:0;">📜 Antarctic Treaty &amp; Madrid Protocol Compliance</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Auto-generated compliance reports &amp; ASPA/ASMA protected area logs</p>
+            </div>
+            <form method="post" style="display:flex; gap:0.5rem; margin:0;">
+                {% csrf_token %}
+                <select name="station_id" class="hud-input" style="width:auto;">
+                    {% for s in stations %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="hud-btn hud-btn-aurora">⚡ Auto-Generate Report</button>
+            </form>
+        </div>
+    </section>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Compliance Audits</h3>
+            <table class="hud-table">
+                <thead><tr><th>Title</th><th>Station</th><th>Period</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for r in compliance_reports %}
+                    <tr>
+                        <td><strong>{{ r.title }}</strong><br><small style="color:var(--aurora);">{{ r.content }}</small></td>
+                        <td class="font-mono">{{ r.station.code|upper }}</td>
+                        <td class="font-mono">{{ r.period_start }} → {{ r.period_end }}</td>
+                        <td><span class="hud-badge badge-cyan">{{ r.get_status_display }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No compliance reports generated yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">ASPA / ASMA Protected Area Monitoring</h3>
+            <table class="hud-table">
+                <thead><tr><th>ID</th><th>Area</th><th>Type</th><th>Date</th></tr></thead>
+                <tbody>
+                {% for pa in protected_areas %}
+                    <tr>
+                        <td class="font-mono" style="color:var(--cyan);">{{ pa.designation_number }}</td>
+                        <td>{{ pa.area_name }}</td>
+                        <td>{{ pa.get_area_type_display }}</td>
+                        <td class="font-mono">{{ pa.monitoring_date }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No protected area observations logged.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}

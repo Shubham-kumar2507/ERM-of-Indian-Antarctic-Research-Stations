@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Safety & SOS Emergency — AntarcticaMS{% endblock %}
+{% block nav_safety %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card hud-card-critical">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--red); margin:0;">🆘 Emergency SOS &amp; Escalation Command</h2>
+                <p style="font-size:0.82rem; color:var(--ice); margin:0.2rem 0 0;">Triggers immediate station-wide &amp; NCPOR Goa satellite escalation chain</p>
+            </div>
+            <a href="{% url 'safety:field_parties' %}" class="hud-btn">🧭 Field Party Tracking</a>
+        </div>
+
+        <form method="post" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; margin-top:1rem; align-items:end;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="trigger_sos">
+            <div>
+                <label style="font-size:0.75rem; color:var(--ice);">Station</label>
+                <select name="station_id" class="hud-input">
+                    {% for s in stations %}
+                    <option value="{{ s.pk }}">{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.75rem; color:var(--ice);">Incident Type</label>
+                <select name="alert_type" class="hud-input">
+                    <option value="medical">Medical Emergency</option>
+                    <option value="fire">Fire</option>
+                    <option value="weather">Blizzard / Whiteout</option>
+                    <option value="personnel_missing">Personnel Missing</option>
+                    <option value="structural">Structural</option>
+                    <option value="equipment_failure">Power / Equipment Failure</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.75rem; color:var(--ice);">Sector / Location</label>
+                <input type="text" name="location_description" value="Main Powerhouse / Field Sector" class="hud-input">
+            </div>
+            <div>
+                <label style="font-size:0.75rem; color:var(--ice);">Situation Message</label>
+                <input type="text" name="message" placeholder="Brief emergency details..." class="hud-input" required>
+            </div>
+            <button type="submit" class="hud-btn hud-btn-danger" style="font-family:Orbitron; font-weight:800; padding:0.65rem 1.1rem;">
+                🚨 TRIGGER SOS
+            </button>
+        </form>
+    </section>
+
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Active &amp; Recent SOS Alerts</h3>
+            {% for sos in sos_alerts %}
+            <div style="padding:0.65rem 0; border-bottom:1px solid rgba(239,68,68,0.18);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="hud-badge {% if sos.status == 'active' %}badge-red{% else %}badge-aurora{% endif %}">{{ sos.status }} · {{ sos.get_alert_type_display }}</span>
+                    <span class="font-mono" style="font-size:0.74rem;">{{ sos.station.code|upper }} · {{ sos.created_at|date:"M d H:i" }}</span>
+                </div>
+                <p style="margin:0.35rem 0; font-size:0.84rem;">{{ sos.message }} <small style="color:var(--text-muted);">({{ sos.location_description }})</small></p>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.4rem;">
+                    {% for step in sos.escalation_steps.all %}
+                    <span class="hud-badge badge-ice" style="font-size:0.66rem;">{{ step.step_number }}. {{ step.contact_role }} ({{ step.contact_method }})</span>
+                    {% endfor %}
+                </div>
+                {% if sos.status == 'active' %}
+                <form method="post" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="resolve_sos">
+                    <input type="hidden" name="sos_id" value="{{ sos.pk }}">
+                    <button type="submit" class="hud-btn hud-btn-aurora" style="padding:0.2rem 0.6rem; font-size:0.72rem;">Mark Resolved</button>
+                </form>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p style="color:var(--aurora);">No active SOS alerts.</p>
+            {% endfor %}
+        </section>
+
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.95rem;">🌨️ Blizzard / Whiteout Alerts &amp; Drills</h3>
+            {% for wa in weather_alerts %}
+            <div style="padding:0.5rem 0; border-bottom:1px solid rgba(0,229,255,0.1);">
+                <span class="hud-badge {% if wa.severity == 'emergency' %}badge-red{% else %}badge-amber{% endif %}">{{ wa.severity }} · {{ wa.get_alert_type_display }}</span>
+                <strong style="margin-left:0.4rem;">{{ wa.title }}</strong>
+                <div style="font-size:0.78rem; color:var(--text-muted);">{{ wa.description }}</div>
+            </div>
+            {% empty %}
+            <p style="color:var(--text-muted);">No active severe weather warnings.</p>
+            {% endfor %}
+
+            <h4 class="font-orbitron" style="color:var(--cyan); margin:1rem 0 0.4rem; font-size:0.85rem;">Evacuation Checklists &amp; Drills</h4>
+            {% for cl in checklists %}
+            <div style="font-size:0.8rem; margin-bottom:0.5rem;">
+                <strong>{{ cl.name }}</strong> (v{{ cl.version }}) — {{ cl.checklist_items|length }} step(s)
+            </div>
+            {% endfor %}
+            {% for d in drills %}
+            <div style="font-size:0.78rem; color:var(--ice);">
+                • {{ d.station.code|upper }} {{ d.get_drill_type_display }} drill — <span class="hud-badge badge-ice">{{ d.status }}</span> ({{ d.scheduled_date|date:"Y-m-d" }})
+            </div>
+            {% endfor %}
+        </section>
+    </div>
+</div>
+{% endblock %}

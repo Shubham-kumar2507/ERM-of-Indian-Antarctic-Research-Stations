@@ -1,168 +1,272 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="htmx-config" content='{"selfRequestsOnly": true}'>
-    <title>{% block title %}AntarcticaMS{% endblock %}</title>
+    <title>{% block title %}AntarcticaMS — Polar Command{% endblock %}</title>
+
+    <!-- Local offline-first vendor libs (served by WhiteNoise) -->
     <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
     <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
-    <style>
-        /* Minimal CSS — keeps pages lightweight for satellite links */
-        :root {
-            --bg: #f8f9fa;
-            --fg: #212529;
-            --primary: #0d6efd;
-            --success: #198754;
-            --danger: #dc3545;
-            --warning: #ffc107;
-            --border: #dee2e6;
-        }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+    <!-- Polar Night HUD CSS & JS -->
+    <link rel="stylesheet" href="{% static 'css/polar-hud.css' %}">
+    <script src="{% static 'js/polar-hud.js' %}" defer></script>
 
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: var(--bg);
-            color: var(--fg);
-            line-height: 1.6;
-            padding: 1rem;
-            max-width: 960px;
-            margin: 0 auto;
-        }
+    <!-- Progressive CDN enhancements (graceful offline fallback built into polar-hud.js) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js" defer></script>
+    <script src="https://cdn.tailwindcss.com" defer></script>
 
-        header {
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
-            margin-bottom: 1.5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        header h1 {
-            font-size: 1.25rem;
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 0.2rem 0.6rem;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
-        .badge-station {
-            background: var(--warning);
-            color: #000;
-        }
-
-        .badge-hq {
-            background: var(--primary);
-            color: #fff;
-        }
-
-        .badge-ok {
-            background: var(--success);
-            color: #fff;
-        }
-
-        .badge-error {
-            background: var(--danger);
-            color: #fff;
-        }
-
-        main {
-            min-height: 60vh;
-        }
-
-        footer {
-            margin-top: 2rem;
-            padding-top: 0.5rem;
-            border-top: 1px solid var(--border);
-            font-size: 0.8rem;
-            color: #6c757d;
-        }
-
-        a {
-            color: var(--primary);
-        }
-
-        .card {
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 1rem;
-            margin-bottom: 1rem;
-            background: #fff;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        nav {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-        }
-
-        button {
-            padding: 0.4rem 0.7rem;
-            cursor: pointer;
-        }
-
-        th,
-        td {
-            text-align: left;
-            padding: 0.5rem;
-            border-bottom: 1px solid var(--border);
-        }
-    </style>
     {% block extra_css %}{% endblock %}
 </head>
 
-<body hx-boost="true">
-    <header>
-        <h1>🏔️ AntarcticaMS</h1>
-        <nav aria-label="Account">
-            <span class="badge badge-{{ STATION_MODE }}">{{ STATION_MODE }}</span>
-            {% if user.is_authenticated %}
-            <a href="{% url 'stations:list' %}">Stations</a>
-            <span>{{ user.get_username }}{% if ACCOUNT_ROLE %} — {{ ACCOUNT_ROLE }}{% endif %}</span>
-            <form method="post" action="{% url 'accounts:logout' %}">
-                {% csrf_token %}
-                <button type="submit">Sign out</button>
-            </form>
-            {% else %}
-            <a href="{% url 'accounts:login' %}">Sign in</a>
-            {% endif %}
-        </nav>
-    </header>
-    <main>
-        {% if messages %}
-        <section aria-label="Notifications">
-            {% for message in messages %}
-            <div role="status" x-data="{ visible: true }" x-show="visible">
-                {{ message }}
-                <button type="button" x-on:click="visible = false">Dismiss</button>
+<body hx-boost="true"
+      x-data="polarHudApp()"
+      @keydown.window.ctrl.k.prevent="cmdOpen = !cmdOpen"
+      @keydown.window.meta.k.prevent="cmdOpen = !cmdOpen"
+      @keydown.window.escape="cmdOpen = false; aiOpen = false">
+
+    <canvas id="aurora-canvas" aria-hidden="true"></canvas>
+
+    <div class="hud-shell">
+        {% if user.is_authenticated %}
+        <!-- Collapsible Left Command Sidebar -->
+        <aside class="hud-sidebar" :class="{ 'collapsed': sidebarCollapsed, 'mobile-open': mobileNav }">
+            <div style="padding: 1rem; border-bottom: 1px solid var(--border-hud); display:flex; align-items:center; justify-content:space-between;">
+                <a href="{% url 'dashboard:mission_control' %}" style="text-decoration:none; display:flex; align-items:center; gap:0.6rem;">
+                    <span class="pulse-dot online"></span>
+                    <span x-show="!sidebarCollapsed" class="font-orbitron" style="color:var(--cyan); font-weight:800; font-size:0.95rem;">ANTARCTICA MS</span>
+                </a>
+                <button type="button" @click="sidebarCollapsed = !sidebarCollapsed" class="hud-btn" style="padding:0.25rem 0.45rem; font-size:0.75rem;" title="Toggle sidebar">⇄</button>
             </div>
-            {% endfor %}
-        </section>
+
+            <nav aria-label="Primary Modules" style="flex:1; overflow-y:auto; padding:0.6rem 0;">
+                <a href="{% url 'dashboard:mission_control' %}" class="hud-nav-link {% block nav_dashboard %}{% endblock %}"><span>🎯</span><span x-show="!sidebarCollapsed">Mission Control</span></a>
+                <a href="{% url 'dashboard:digital_twin' %}" class="hud-nav-link {% block nav_twin %}{% endblock %}"><span>🧊</span><span x-show="!sidebarCollapsed">Digital Twin</span></a>
+                <a href="{% url 'telemetry:dashboard' %}" class="hud-nav-link {% block nav_telemetry %}{% endblock %}"><span>📡</span><span x-show="!sidebarCollapsed">Telemetry &amp; IoT</span></a>
+                <a href="{% url 'dashboard:energy' %}" class="hud-nav-link {% block nav_energy %}{% endblock %}"><span>⚡</span><span x-show="!sidebarCollapsed">Energy &amp; Fuel</span></a>
+                <a href="{% url 'inventory:list' %}" class="hud-nav-link {% block nav_inventory %}{% endblock %}"><span>📦</span><span x-show="!sidebarCollapsed">Inventory</span></a>
+                <a href="{% url 'logistics:expeditions' %}" class="hud-nav-link {% block nav_logistics %}{% endblock %}"><span>🚢</span><span x-show="!sidebarCollapsed">Logistics &amp; Cargo</span></a>
+                <a href="{% url 'personnel:roster' %}" class="hud-nav-link {% block nav_personnel %}{% endblock %}"><span>👥</span><span x-show="!sidebarCollapsed">Personnel</span></a>
+                <a href="{% url 'health:teleconsultation' %}" class="hud-nav-link {% block nav_health %}{% endblock %}"><span>🏥</span><span x-show="!sidebarCollapsed">Health &amp; Telemed</span></a>
+                <a href="{% url 'safety:sos' %}" class="hud-nav-link sos-link {% block nav_safety %}{% endblock %}"><span>🆘</span><span x-show="!sidebarCollapsed">Safety &amp; SOS</span></a>
+                <a href="{% url 'research:projects' %}" class="hud-nav-link {% block nav_research %}{% endblock %}"><span>🔬</span><span x-show="!sidebarCollapsed">Research &amp; Data</span></a>
+                <a href="{% url 'maintenance:assets' %}" class="hud-nav-link {% block nav_maintenance %}{% endblock %}"><span>🔧</span><span x-show="!sidebarCollapsed">Maintenance</span></a>
+                <a href="{% url 'environmental:waste' %}" class="hud-nav-link {% block nav_env %}{% endblock %}"><span>🌿</span><span x-show="!sidebarCollapsed">Environmental</span></a>
+                <a href="{% url 'messaging:inbox' %}" class="hud-nav-link {% block nav_msg %}{% endblock %}"><span>💬</span><span x-show="!sidebarCollapsed">Comms &amp; Sync</span></a>
+                <a href="{% url 'reports:list' %}" class="hud-nav-link {% block nav_reports %}{% endblock %}"><span>📊</span><span x-show="!sidebarCollapsed">Reports &amp; Export</span></a>
+                <a href="{% url 'stations:list' %}" class="hud-nav-link {% block nav_stations %}{% endblock %}"><span>🏔️</span><span x-show="!sidebarCollapsed">Stations</span></a>
+                <a href="{% url 'accounts:security_admin' %}" class="hud-nav-link {% block nav_admin %}{% endblock %}"><span>⚙️</span><span x-show="!sidebarCollapsed">Security &amp; Audit</span></a>
+            </nav>
+
+            <div style="padding:0.75rem; border-top:1px solid var(--border-hud); font-size:0.75rem;" x-show="!sidebarCollapsed">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                    <span style="color:var(--text-muted);">MODE</span>
+                    <span class="hud-badge badge-{{ STATION_MODE }}">{{ STATION_MODE }}</span>
+                </div>
+                <div style="color:var(--text-muted);">NCPOR · BHARATI &amp; MAITRI</div>
+            </div>
+        </aside>
         {% endif %}
-        {% block content %}{% endblock %}
-    </main>
-    <footer>
-        AntarcticaMS &mdash; Indian Antarctic Remote Management System
-    </footer>
+
+        <!-- Main Viewport -->
+        <div style="flex:1; display:flex; flex-direction:column; min-width:0;">
+            <header class="hud-topbar">
+                <div style="display:flex; align-items:center; gap:0.85rem;">
+                    {% if user.is_authenticated %}
+                    <button type="button" @click="mobileNav = !mobileNav" class="hud-btn" style="padding:0.35rem 0.55rem;" aria-label="Menu">☰</button>
+                    {% endif %}
+                    <a href="{% url 'core:landing' %}" style="text-decoration:none; display:flex; align-items:center; gap:0.5rem;">
+                        <span class="font-orbitron" style="color:var(--cyan); font-weight:700; font-size:1.02rem;">🏔️ AntarcticaMS</span>
+                    </a>
+                    <span class="hud-badge badge-{{ STATION_MODE }}">{{ STATION_MODE }}</span>
+                    {% if ACTIVE_SOS_COUNT > 0 %}
+                    <a href="{% url 'safety:sos' %}" class="hud-badge badge-red" style="text-decoration:none;">
+                        <span class="pulse-dot crit"></span> {{ ACTIVE_SOS_COUNT }} SOS ACTIVE
+                    </a>
+                    {% endif %}
+                </div>
+
+                <nav aria-label="Account" style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+                    <span id="hud-utc-clock" class="font-mono" style="font-size:0.76rem; color:var(--ice);"></span>
+
+                    {% if user.is_authenticated %}
+                    {% if ACCESSIBLE_STATIONS %}
+                    <form method="get" action="{{ request.path }}" style="margin:0;">
+                        <select name="station" onchange="this.form.submit()" class="hud-input" style="padding:0.28rem 0.5rem; font-size:0.78rem; width:auto;">
+                            {% for st in ACCESSIBLE_STATIONS %}
+                            <option value="{{ st.code }}" {% if SELECTED_STATION and SELECTED_STATION.code == st.code %}selected{% endif %}>{{ st.name }} ({{ st.code|upper }})</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    {% endif %}
+
+                    <button type="button" @click="cmdOpen = true" class="hud-btn" style="padding:0.3rem 0.65rem; font-size:0.75rem;">
+                        ⌘ Ctrl+K
+                    </button>
+
+                    <button type="button" @click="aiOpen = !aiOpen" class="hud-btn hud-btn-aurora" style="padding:0.3rem 0.7rem; font-size:0.75rem;">
+                        🤖 AI Copilot
+                    </button>
+
+                    <a href="{% url 'telemetry:alerts' %}" class="hud-btn {% if ACTIVE_ALERTS_COUNT > 0 %}hud-btn-danger{% endif %}" style="padding:0.3rem 0.65rem; font-size:0.75rem;">
+                        🔔 {{ ACTIVE_ALERTS_COUNT }}
+                    </a>
+
+                    <a href="{% url 'accounts:profile' %}" style="color:var(--ice); text-decoration:none; font-size:0.82rem;">
+                        {{ user.get_username }}{% if ACCOUNT_ROLE %} <span style="color:var(--text-muted);">({{ ACCOUNT_ROLE }})</span>{% endif %}
+                    </a>
+
+                    <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="hud-btn" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Sign out</button>
+                    </form>
+                    {% else %}
+                    <a href="{% url 'core:health' %}" class="hud-btn" style="padding:0.3rem 0.65rem; font-size:0.78rem;">System Health</a>
+                    <a href="{% url 'accounts:login' %}" class="hud-btn hud-btn-aurora" style="padding:0.3rem 0.75rem; font-size:0.78rem;">Sign in</a>
+                    {% endif %}
+                </nav>
+            </header>
+
+            <main style="flex:1; padding:1.25rem 1.5rem; max-width:1540px; width:100%; margin:0 auto;">
+                {% if messages %}
+                <section aria-label="Notifications" style="margin-bottom:1rem; display:grid; gap:0.5rem;">
+                    {% for message in messages %}
+                    <div role="status" class="hud-card" style="padding:0.65rem 1rem; display:flex; justify-content:space-between; align-items:center;"
+                         x-data="{ visible: true }" x-show="visible">
+                        <span style="color:var(--aurora);">{{ message }}</span>
+                        <button type="button" class="hud-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem;" x-on:click="visible = false">Dismiss</button>
+                    </div>
+                    {% endfor %}
+                </section>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer style="padding:0.75rem 1.5rem; border-top:1px solid var(--border-hud); background:rgba(5,11,24,0.85); display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; color:var(--text-muted);">
+                <span>AntarcticaMS &mdash; Indian Antarctic Remote Management System (Bharati &amp; Maitri)</span>
+                <span><span class="pulse-dot online" style="margin-right:6px;"></span>LINK READY · {{ STATION_MODE|upper }} NODE</span>
+            </footer>
+        </div>
+    </div>
+
+    {% if user.is_authenticated %}
+    <!-- Ctrl+K Command Palette -->
+    <div x-show="cmdOpen" x-cloak class="hud-modal-backdrop" @click.self="cmdOpen = false">
+        <div class="hud-card" style="width:min(580px, 92vw); background:var(--bg-surface-strong);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <span class="font-orbitron" style="color:var(--cyan); font-size:0.85rem;">COMMAND PALETTE</span>
+                <span class="font-mono" style="font-size:0.72rem; color:var(--text-muted);">ESC to close</span>
+            </div>
+            <input type="text" x-model="cmdFilter" x-ref="cmdInput" placeholder="Jump to module, SOS, Digital Twin, Reports..." class="hud-input" autofocus>
+            <div style="margin-top:0.75rem; max-height:300px; overflow-y:auto; display:grid; gap:0.3rem;">
+                <template x-for="item in filteredCommands()" :key="item.url">
+                    <a :href="item.url" class="hud-nav-link" style="margin:0; justify-content:space-between;">
+                        <span x-text="item.label"></span>
+                        <span class="font-mono" style="font-size:0.72rem; color:var(--ice);" x-text="item.category"></span>
+                    </a>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Assistant Slide-Over Panel -->
+    <div x-show="aiOpen" x-cloak style="position:fixed; right:1rem; bottom:1rem; width:min(420px, 94vw); z-index:55;">
+        <div class="hud-card" style="background:rgba(6, 13, 28, 0.96); border-color:var(--aurora);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+                <span class="font-orbitron" style="color:var(--aurora); font-size:0.85rem;">🤖 POLAR AI COPILOT</span>
+                <button type="button" @click="aiOpen = false" class="hud-btn" style="padding:0.15rem 0.5rem; font-size:0.72rem;">✕</button>
+            </div>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.6rem;">
+                <button type="button" @click="askAI('Show me Maitri power usage this week')" class="hud-btn" style="font-size:0.7rem; padding:0.2rem 0.5rem;">Maitri Power 7d</button>
+                <button type="button" @click="askAI('How many days of fuel left at Bharati?')" class="hud-btn" style="font-size:0.7rem; padding:0.2rem 0.5rem;">Bharati Fuel</button>
+                <button type="button" @click="askAI('Show critical alerts and predictions')" class="hud-btn" style="font-size:0.7rem; padding:0.2rem 0.5rem;">Predictive Risks</button>
+            </div>
+            <form @submit.prevent="askAI(aiQuery)" style="display:flex; gap:0.45rem;">
+                <input type="text" x-model="aiQuery" placeholder="Ask about power, fuel, alerts, weather..." class="hud-input">
+                <button type="submit" class="hud-btn hud-btn-aurora">Ask</button>
+            </form>
+            <div x-show="aiLoading" style="margin-top:0.65rem; font-size:0.8rem; color:var(--cyan);">Analyzing station telemetry...</div>
+            <div x-show="aiAnswer" style="margin-top:0.75rem; padding:0.75rem; border-radius:6px; background:rgba(0,229,255,0.06); border:1px solid rgba(0,229,255,0.2); font-size:0.82rem;">
+                <p x-text="aiAnswer" style="margin:0; color:var(--text-primary);"></p>
+                <div style="display:flex; gap:0.5rem; margin-top:0.5rem; flex-wrap:wrap;">
+                    <template x-for="lnk in aiLinks" :key="lnk.url">
+                        <a :href="lnk.url" class="hud-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem;" x-text="lnk.label"></a>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        function polarHudApp() {
+            return {
+                sidebarCollapsed: false,
+                mobileNav: false,
+                cmdOpen: false,
+                cmdFilter: "",
+                aiOpen: false,
+                aiQuery: "",
+                aiAnswer: "",
+                aiLinks: [],
+                aiLoading: false,
+                commands: [
+                    { label: "🎯 Mission Control Dashboard", url: "{% url 'dashboard:mission_control' %}", category: "COMMAND" },
+                    { label: "🧊 Station Digital Twin", url: "{% url 'dashboard:digital_twin' %}", category: "TWIN" },
+                    { label: "⚡ Energy & Fuel Forecasting", url: "{% url 'dashboard:energy' %}", category: "UTILITIES" },
+                    { label: "📡 IoT Telemetry & Sensors", url: "{% url 'telemetry:dashboard' %}", category: "SENSORS" },
+                    { label: "🔔 Alert Center", url: "{% url 'telemetry:alerts' %}", category: "ALERTS" },
+                    { label: "📦 Inventory & Expiry", url: "{% url 'inventory:list' %}", category: "STOCK" },
+                    { label: "🚢 Logistics & Expeditions", url: "{% url 'logistics:expeditions' %}", category: "CARGO" },
+                    { label: "👥 Expedition Roster & Duties", url: "{% url 'personnel:roster' %}", category: "CREW" },
+                    { label: "🏥 Health & Telemedicine", url: "{% url 'health:teleconsultation' %}", category: "MEDICAL" },
+                    { label: "🆘 SOS Emergency & Drills", url: "{% url 'safety:sos' %}", category: "EMERGENCY" },
+                    { label: "🧭 Field Party Tracking", url: "{% url 'safety:field_parties' %}", category: "FIELD" },
+                    { label: "🔬 Research & Datasets", url: "{% url 'research:projects' %}", category: "SCIENCE" },
+                    { label: "🔧 Assets & Work Orders", url: "{% url 'maintenance:assets' %}", category: "MAINT" },
+                    { label: "🌿 Environmental Compliance", url: "{% url 'environmental:waste' %}", category: "TREATY" },
+                    { label: "💬 Low-Bandwidth Comms & Sync", url: "{% url 'messaging:inbox' %}", category: "COMMS" },
+                    { label: "📊 Reports & PDF/Excel Export", url: "{% url 'reports:generate' %}", category: "EXPORT" },
+                    { label: "🏔️ Station Profiles", url: "{% url 'stations:list' %}", category: "STATIONS" },
+                    { label: "⚙️ Security & Audit Logs", url: "{% url 'accounts:security_admin' %}", category: "ADMIN" },
+                ],
+                filteredCommands() {
+                    const q = this.cmdFilter.toLowerCase();
+                    return this.commands.filter(c => !q || c.label.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
+                },
+                async askAI(q) {
+                    if (!q || !q.trim()) return;
+                    this.aiQuery = q;
+                    this.aiLoading = true;
+                    this.aiAnswer = "";
+                    try {
+                        const csrf = document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || "";
+                        const res = await fetch("/api/ai/query/", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+                            body: JSON.stringify({ query: q })
+                        });
+                        const data = await res.json();
+                        this.aiAnswer = data.answer || data.detail || "No response.";
+                        this.aiLinks = data.links || [];
+                    } catch (e) {
+                        this.aiAnswer = "Unable to reach AI copilot endpoint.";
+                    } finally {
+                        this.aiLoading = false;
+                    }
+                }
+            };
+        }
+    </script>
+
     {% block extra_js %}{% endblock %}
 </body>
-
 </html>

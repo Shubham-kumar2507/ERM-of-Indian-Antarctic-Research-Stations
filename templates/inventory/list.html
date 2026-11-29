@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Inventory & Stock — AntarcticaMS{% endblock %}
+{% block nav_inventory %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">📦 Inventory &amp; QR/Barcode Stock Control</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Food, medicine, spares &amp; scientific consumables · Low stock items: <strong style="color:var(--amber);">{{ low_count }}</strong></p>
+            </div>
+            <a href="{% url 'inventory:expiring' %}" class="hud-btn hud-btn-danger">⏳ Expiring &amp; Reorder Alerts</a>
+        </div>
+
+        <form method="get" style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:1rem;">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Scan QR / Barcode or search SKU / item name..." class="hud-input" style="flex:1; min-width:220px;">
+            <select name="category" class="hud-input" style="width:auto;">
+                <option value="">All Categories</option>
+                {% for c in categories %}
+                <option value="{{ c.pk }}">{{ c.icon }} {{ c.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="hud-btn hud-btn-aurora">Filter / Scan</button>
+        </form>
+    </section>
+
+    <section class="hud-card">
+        <table class="hud-table">
+            <thead><tr><th>SKU / QR</th><th>Item</th><th>Station</th><th>Category</th><th>Stock</th><th>Min</th><th>Expiry</th><th>Movement</th></tr></thead>
+            <tbody>
+            {% for item in items %}
+                <tr>
+                    <td class="font-mono" style="color:var(--cyan); font-size:0.78rem;">{{ item.sku }}{% if item.barcode %}<br><small style="color:var(--text-muted);">{{ item.barcode }}</small>{% endif %}</td>
+                    <td><strong>{{ item.name }}</strong><br><small style="color:var(--text-muted);">{{ item.storage_location }}</small></td>
+                    <td class="font-mono">{{ item.station.code|upper }}</td>
+                    <td>{{ item.category.icon }} {{ item.category.name }}</td>
+                    <td class="font-mono">
+                        <span class="hud-badge {% if item.is_low_stock %}badge-amber{% else %}badge-aurora{% endif %}">{{ item.current_quantity }} {{ item.unit }}</span>
+                    </td>
+                    <td class="font-mono">{{ item.minimum_quantity }}</td>
+                    <td class="font-mono">{{ item.expiry_date|default:"—" }}</td>
+                    <td>
+                        <form method="post" style="display:flex; gap:0.35rem; align-items:center; margin:0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="item_id" value="{{ item.pk }}">
+                            <select name="movement_type" class="hud-input" style="width:70px; padding:0.2rem; font-size:0.75rem;">
+                                <option value="out">OUT</option>
+                                <option value="in">IN</option>
+                            </select>
+                            <input type="number" step="0.1" name="quantity" value="1" class="hud-input" style="width:60px; padding:0.2rem; font-size:0.75rem;">
+                            <button type="submit" class="hud-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem;">Log</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8" style="color:var(--text-muted);">No matching inventory items.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

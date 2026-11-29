@@ -37,6 +37,9 @@ coverage.xml
 # Docker
 pgdata/
 
+# Celery
+celerybeat-schedule*
+
 # OS
 .DS_Store
 Thumbs.db

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Health & Telemedicine — AntarcticaMS{% endblock %}
+{% block nav_health %}active{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:1.25rem;">
+    <section class="hud-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🏥 Station Medical Bay &amp; Telemedicine</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Encrypted AES/Fernet clinical notes · Mainland specialist tele-consults · MEDEVAC workflow</p>
+            </div>
+            <span class="hud-badge {% if can_view_confidential %}badge-aurora{% else %}badge-amber{% endif %}">
+                {% if can_view_confidential %}CLINICAL CLEARANCE GRANTED{% else %}RESTRICTED TO MEDICAL / COMMAND{% endif %}
+            </span>
+        </div>
+    </section>
+
+    {% if can_view_confidential %}
+    <div class="grid-auto grid-2">
+        <section class="hud-card">
+            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Request Mainland Tele-Consultation</h3>
+            <form method="post" style="display:grid; gap:0.65rem;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="request_consult">
+                <select name="patient_id" class="hud-input" required>
+                    {% for p in patients %}
+                    <option value="{{ p.pk }}">{{ p.user.get_full_name|default:p.user.username }} ({{ p.station.code|upper }})</option>
+                    {% endfor %}
+                </select>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.45rem;">
+                    <input type="text" name="bp" placeholder="BP (120/80)" class="hud-input">
+                    <input type="text" name="temp_c" placeholder="Temp °C" class="hud-input">
+                    <input type="text" name="spo2" placeholder="SpO2 %" class="hud-input">
+                </div>
+                <select name="priority" class="hud-input">
+                    <option value="routine">Routine</option>
+                    <option value="urgent">Urgent</option>
+                    <option value="emergency">Emergency</option>
+                </select>
+                <textarea name="chief_complaint" rows="2" placeholder="Chief complaint & clinical signs..." class="hud-input" required></textarea>
+                <button type="submit" class="hud-btn hud-btn-aurora">Transmit Encrypted Consult</button>
+            </form>
+        </section>
+
+        <section class="hud-card hud-card-critical">
+            <h3 class="font-orbitron" style="color:var(--red); margin-top:0; font-size:0.95rem;">Emergency MEDEVAC Initiation</h3>
+            <form method="post" style="display:grid; gap:0.65rem;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="request_evac">
+                <select name="patient_id" class="hud-input" required>
+                    {% for p in patients %}
+                    <option value="{{ p.pk }}">{{ p.user.get_full_name|default:p.user.username }} ({{ p.station.code|upper }})</option>
+                    {% endfor %}
+                </select>
+                <select name="severity" class="hud-input">
+                    <option value="urgent">Urgent</option>
+                    <option value="critical">Critical</option>
+                    <option value="life_threatening">Life Threatening</option>
+                </select>
+                <input type="text" name="destination_hospital" value="Cape Town / Hobart Trauma Center" class="hud-input">
+                <textarea name="reason" rows="2" placeholder="Evacuation clinical justification..." class="hud-input" required></textarea>
+                <button type="submit" class="hud-btn hud-btn-danger">Initiate MEDEVAC Chain</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Active Tele-Consultations &amp; Confidential Medical Records</h3>
+        <table class="hud-table">
+            <thead><tr><th>Patient</th><th>Priority</th><th>Chief Complaint</th><th>Vitals</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for c in consultations %}
+                <tr>
+                    <td>{{ c.patient.user.get_full_name|default:c.patient.user.username }}</td>
+                    <td><span class="hud-badge {% if c.priority == 'emergency' %}badge-red{% elif c.priority == 'urgent' %}badge-amber{% else %}badge-cyan{% endif %}">{{ c.priority }}</span></td>
+                    <td>{{ c.chief_complaint }}</td>
+                    <td class="font-mono" style="font-size:0.76rem;">{{ c.vitals }}</td>
+                    <td><span class="hud-badge badge-ice">{{ c.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" style="color:var(--text-muted);">No tele-consultations logged.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+
+    <section class="hud-card">
+        <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Medicine Stock Register</h3>
+        <table class="hud-table">
+            <thead><tr><th>Medicine</th><th>Station</th><th>Category</th><th>Qty</th><th>Expiry</th><th>Controlled</th></tr></thead>
+            <tbody>
+            {% for med in medicines %}
+                <tr>
+                    <td><strong>{{ med.name }}</strong> <small style="color:var(--text-muted);">({{ med.generic_name }})</small></td>
+                    <td class="font-mono">{{ med.station.code|upper }}</td>
+                    <td>{{ med.get_category_display }}</td>
+                    <td class="font-mono">{{ med.quantity }} {{ med.unit }}</td>
+                    <td class="font-mono">{{ med.expiry_date|default:"—" }}</td>
+                    <td>{% if med.is_controlled %}<span class="hud-badge badge-amber">Controlled</span>{% else %}—{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">No medicine stocks recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}
