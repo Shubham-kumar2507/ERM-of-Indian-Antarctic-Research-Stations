@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python
 """Django management script for AntarcticaMS."""
 
@@ -7,13 +8,18 @@ import sys
 
 def main() -> None:
     """Run administrative tasks."""
-    # Default to station mode; override with DJANGO_SETTINGS_MODULE env var
     default_settings = os.environ.get("STATION_MODE", "station")
+
     settings_map = {
+        "local": "config.settings.local",
         "station": "config.settings.station",
         "hq": "config.settings.hq",
     }
-    settings_module = settings_map.get(default_settings, "config.settings.station")
+
+    settings_module = settings_map.get(
+        default_settings, "config.settings.station"
+    )
+
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", settings_module)
 
     try:
@@ -24,6 +30,7 @@ def main() -> None:
             "available on your PYTHONPATH environment variable? Did you "
             "forget to activate a virtual environment?"
         ) from exc
+
     execute_from_command_line(sys.argv)
 
 
