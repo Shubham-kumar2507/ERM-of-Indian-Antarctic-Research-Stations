@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 
 from celery.schedules import crontab
+from django.core.exceptions import ImproperlyConfigured
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -30,7 +31,56 @@ ALLOWED_HOSTS: list[str] = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(","
 # ---------------------------------------------------------------------------
 # Station mode flag
 # ---------------------------------------------------------------------------
-STATION_MODE: str = os.environ.get("STATION_MODE", "station")  # "station" | "hq"
+_IS_VERCEL = os.environ.get("VERCEL") == "1"
+STATION_MODE: str = os.environ.get(
+    "STATION_MODE",
+    "hq" if _IS_VERCEL else "station",
+)  # "station" | "hq"
+
+if _IS_VERCEL:
+    for required_setting in (
+        "DJANGO_SECRET_KEY",
+        "FIELD_ENCRYPTION_KEY",
+        "DATABASE_URL",
+        "REDIS_URL",
+    ):
+        if not os.environ.get(required_setting):
+            raise ImproperlyConfigured(
+                f"{required_setting} must be configured for Vercel deployments."
+            )
+
+    VERCEL_HOSTS = [
+        os.environ[name]
+        for name in (
+            "VERCEL_URL",
+            "VERCEL_BRANCH_URL",
+            "VERCEL_PROJECT_PRODUCTION_URL",
+        )
+        if os.environ.get(name)
+    ]
+    ALLOWED_HOSTS = [
+        *(
+            host.strip()
+            for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
+            if host.strip()
+        ),
+        *VERCEL_HOSTS,
+    ]
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            "Vercel must provide a deployment URL or DJANGO_ALLOWED_HOSTS."
+        )
+    CSRF_TRUSTED_ORIGINS = [
+        *(
+            origin.strip()
+            for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
+            if origin.strip()
+        ),
+        *(f"https://{host}" for host in VERCEL_HOSTS),
+    ]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # ---------------------------------------------------------------------------
 # Application definition
@@ -45,7 +95,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.gis",
+    *(["django.contrib.gis"] if not _IS_VERCEL else []),
     # Third-party
     "rest_framework",
     "django_extensions",
@@ -110,16 +160,31 @@ ASGI_APPLICATION = "config.asgi.application"
 # ---------------------------------------------------------------------------
 # Database — PostGIS + TimescaleDB
 # ---------------------------------------------------------------------------
-DATABASES = {
-    "default": {
-        "ENGINE": "django.contrib.gis.db.backends.postgis",
-        "NAME": os.environ.get("POSTGRES_DB", "antarcticams"),
-        "USER": os.environ.get("POSTGRES_USER", "antarcticams"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "antarcticams"),
-        "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
-        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-    },
-}
+if os.environ.get("DATABASE_URL"):
+    import dj_database_url
+
+    _database = dj_database_url.parse(
+        os.environ["DATABASE_URL"],
+        conn_max_age=0 if _IS_VERCEL else 60,
+        conn_health_checks=not _IS_VERCEL,
+    )
+    _database["ENGINE"] = (
+        "django.db.backends.postgresql"
+        if _IS_VERCEL
+        else "django.contrib.gis.db.backends.postgis"
+    )
+    DATABASES = {"default": _database}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.contrib.gis.db.backends.postgis",
+            "NAME": os.environ.get("POSTGRES_DB", "antarcticams"),
+            "USER": os.environ.get("POSTGRES_USER", "antarcticams"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "antarcticams"),
+            "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+        },
+    }
 
 # ---------------------------------------------------------------------------
 # Cache & Channels — Redis
@@ -150,9 +215,13 @@ else:
 # ---------------------------------------------------------------------------
 # Celery
 # ---------------------------------------------------------------------------
-CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/1")
+CELERY_BROKER_URL = os.environ.get(
+    "CELERY_BROKER_URL",
+    REDIS_URL if _IS_VERCEL else "redis://localhost:6379/1",
+)
 CELERY_RESULT_BACKEND = os.environ.get(
-    "CELERY_RESULT_BACKEND", "redis://localhost:6379/2"
+    "CELERY_RESULT_BACKEND",
+    REDIS_URL if _IS_VERCEL else "redis://localhost:6379/2",
 )
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"

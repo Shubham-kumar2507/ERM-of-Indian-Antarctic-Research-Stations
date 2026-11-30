@@ -9,4 +9,5 @@ ruff>=0.4,<1
 black>=24.0,<25
 ipython>=8.0,<9
 django-debug-toolbar>=4.3,<5
+python-dotenv>=1.0,<2
 

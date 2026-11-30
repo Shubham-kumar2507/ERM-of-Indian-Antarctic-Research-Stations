@@ -40,6 +40,13 @@ docker compose exec web python manage.py init_timescaledb
 docker compose exec web python manage.py seed_demo
 ```
 
+## Deploy the HQ web app to Vercel
+
+See [the Vercel deployment guide](docs/DEPLOY_VERCEL.md) for managed database
+and Redis setup, environment variables, migrations, and runtime limitations.
+Vercel hosts the serverless web app; it does not replace persistent station,
+MQTT, or Celery services in Docker Compose.
+
 ## Local Development & Tests (SQLite Mode)
 
 ```bash

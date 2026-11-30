@@ -4,7 +4,14 @@ import os
 
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.station")
+os.environ.setdefault(
+    "DJANGO_SETTINGS_MODULE",
+    (
+        "config.settings.hq"
+        if os.environ.get("VERCEL") == "1"
+        else "config.settings.station"
+    ),
+)
 
 django_asgi_app = get_asgi_application()
 
