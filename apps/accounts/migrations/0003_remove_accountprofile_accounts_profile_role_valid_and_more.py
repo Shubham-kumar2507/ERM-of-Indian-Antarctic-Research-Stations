@@ -7,23 +7,50 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0002_alter_auditevent_action_and_more'),
-        ('stations', '0002_station_bandwidth_kbps_station_current_occupancy_and_more'),
+        ("accounts", "0002_alter_auditevent_action_and_more"),
+        ("stations", "0002_station_bandwidth_kbps_station_current_occupancy_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.RemoveConstraint(
-            model_name='accountprofile',
-            name='accounts_profile_role_valid',
+            model_name="accountprofile",
+            name="accounts_profile_role_valid",
         ),
         migrations.AlterField(
-            model_name='accountprofile',
-            name='role',
-            field=models.CharField(choices=[('station_leader', 'Station Leader'), ('engineer', 'Engineer'), ('doctor', 'Doctor'), ('scientist', 'Scientist'), ('logistics', 'Logistics Officer'), ('hq_admin', 'HQ Admin'), ('viewer', 'Viewer')], max_length=32),
+            model_name="accountprofile",
+            name="role",
+            field=models.CharField(
+                choices=[
+                    ("station_leader", "Station Leader"),
+                    ("engineer", "Engineer"),
+                    ("doctor", "Doctor"),
+                    ("scientist", "Scientist"),
+                    ("logistics", "Logistics Officer"),
+                    ("hq_admin", "HQ Admin"),
+                    ("viewer", "Viewer"),
+                ],
+                max_length=32,
+            ),
         ),
         migrations.AddConstraint(
-            model_name='accountprofile',
-            constraint=models.CheckConstraint(condition=models.Q(('role__in', ['station_leader', 'engineer', 'doctor', 'scientist', 'logistics', 'hq_admin', 'viewer'])), name='accounts_profile_role_valid'),
+            model_name="accountprofile",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "role__in",
+                        [
+                            "station_leader",
+                            "engineer",
+                            "doctor",
+                            "scientist",
+                            "logistics",
+                            "hq_admin",
+                            "viewer",
+                        ],
+                    )
+                ),
+                name="accounts_profile_role_valid",
+            ),
         ),
     ]

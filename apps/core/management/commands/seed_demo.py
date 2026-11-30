@@ -147,9 +147,11 @@ class Command(BaseCommand):
                         "building_type": b_type,
                         "capacity": cap,
                         "status": Building.Status.OPERATIONAL,
-                        "temperature_zone": "cold_storage"
-                        if b_type == Building.BuildingType.GARAGE
-                        else "heated",
+                        "temperature_zone": (
+                            "cold_storage"
+                            if b_type == Building.BuildingType.GARAGE
+                            else "heated"
+                        ),
                         "has_heating": b_type != Building.BuildingType.GARAGE,
                     },
                 )
