@@ -32,6 +32,19 @@ ALLOWED_HOSTS: list[str] = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(","
 # Station mode flag
 # ---------------------------------------------------------------------------
 _IS_VERCEL = os.environ.get("VERCEL") == "1"
+_VERCEL_DATABASE_URL = next(
+    (
+        os.environ[name]
+        for name in (
+            "POSTGRES_URL",
+            "DATABASE_URL",
+            "POSTGRES_URL_NON_POOLING",
+            "DATABASE_URL_UNPOOLED",
+        )
+        if os.environ.get(name)
+    ),
+    None,
+)
 STATION_MODE: str = os.environ.get(
     "STATION_MODE",
     "hq" if _IS_VERCEL else "station",
@@ -41,13 +54,15 @@ if _IS_VERCEL:
     for required_setting in (
         "DJANGO_SECRET_KEY",
         "FIELD_ENCRYPTION_KEY",
-        "DATABASE_URL",
-        "REDIS_URL",
     ):
         if not os.environ.get(required_setting):
             raise ImproperlyConfigured(
                 f"{required_setting} must be configured for Vercel deployments."
             )
+    if not _VERCEL_DATABASE_URL:
+        raise ImproperlyConfigured(
+            "A PostgreSQL URL must be configured for Vercel deployments."
+        )
 
     VERCEL_HOSTS = [
         os.environ[name]
@@ -160,11 +175,15 @@ ASGI_APPLICATION = "config.asgi.application"
 # ---------------------------------------------------------------------------
 # Database — PostGIS + TimescaleDB
 # ---------------------------------------------------------------------------
-if os.environ.get("DATABASE_URL"):
+_DATABASE_URL = (
+    _VERCEL_DATABASE_URL if _IS_VERCEL else os.environ.get("DATABASE_URL")
+)
+
+if _DATABASE_URL:
     import dj_database_url
 
     _database = dj_database_url.parse(
-        os.environ["DATABASE_URL"],
+        _DATABASE_URL,
         conn_max_age=0 if _IS_VERCEL else 60,
         conn_health_checks=not _IS_VERCEL,
     )
@@ -189,16 +208,25 @@ else:
 # ---------------------------------------------------------------------------
 # Cache & Channels — Redis
 # ---------------------------------------------------------------------------
-REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+REDIS_URL = os.environ.get("REDIS_URL") or (
+    None if _IS_VERCEL else "redis://localhost:6379/0"
+)
 
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": REDIS_URL,
-    },
-}
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        },
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        },
+    }
 
-if importlib.util.find_spec("channels_redis") is not None:
+if REDIS_URL and importlib.util.find_spec("channels_redis") is not None:
     CHANNEL_LAYERS = {
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
@@ -217,11 +245,12 @@ else:
 # ---------------------------------------------------------------------------
 CELERY_BROKER_URL = os.environ.get(
     "CELERY_BROKER_URL",
-    REDIS_URL if _IS_VERCEL else "redis://localhost:6379/1",
+    REDIS_URL or ("memory://" if _IS_VERCEL else "redis://localhost:6379/1"),
 )
 CELERY_RESULT_BACKEND = os.environ.get(
     "CELERY_RESULT_BACKEND",
-    REDIS_URL if _IS_VERCEL else "redis://localhost:6379/2",
+    REDIS_URL
+    or ("cache+memory://" if _IS_VERCEL else "redis://localhost:6379/2"),
 )
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"

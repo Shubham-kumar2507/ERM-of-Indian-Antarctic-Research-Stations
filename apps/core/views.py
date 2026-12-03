@@ -27,7 +27,7 @@ class HealthCheckView(View):
         checks: dict[str, Any] = {
             "mode": settings.STATION_MODE,
             "database": self._check_database(),
-            "redis": self._check_redis(),
+            "cache": self._check_cache(),
         }
         healthy = all(
             v.get("status") == "ok" if isinstance(v, dict) else True
@@ -60,8 +60,8 @@ class HealthCheckView(View):
             logger.exception("Database health check failed")
             return {"status": "error", "detail": str(exc)}
 
-    def _check_redis(self) -> dict[str, str]:
-        """Verify Redis connection."""
+    def _check_cache(self) -> dict[str, str]:
+        """Verify the configured cache backend."""
         try:
             from django.core.cache import cache
 
@@ -71,7 +71,7 @@ class HealthCheckView(View):
                 return {"status": "ok"}
             return {"status": "error", "detail": "Cache read-back mismatch"}
         except Exception as exc:
-            logger.exception("Redis health check failed")
+            logger.exception("Cache health check failed")
             return {"status": "error", "detail": str(exc)}
 
 

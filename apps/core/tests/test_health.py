@@ -34,6 +34,7 @@ class TestHealthEndpoint(TestCase):
         assert "checks" in data
         assert data["checks"]["mode"] in ("station", "hq")
         assert data["checks"]["database"]["status"] == "ok"
+        assert data["checks"]["cache"]["status"] == "ok"
 
     def test_health_returns_html_when_requested(self) -> None:
         """Health endpoint returns HTML when Accept header prefers it."""

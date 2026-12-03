@@ -10,8 +10,7 @@ HQ web interface and a demo.
 - A GitHub account with access to
   [this repository](https://github.com/Shubham-kumar2507/ERM-of-Indian-Antarctic-Research-Stations).
 - A Vercel account.
-- A managed PostgreSQL database with public TLS connections.
-- A Redis service with a Redis-protocol TLS URL (`rediss://...`).
+- Vercel Postgres (Neon) with a pooled PostgreSQL connection URL.
 
 The current Django models use standard PostgreSQL columns, so the Vercel web
 function does not need the native GDAL/PostGIS libraries. TimescaleDB-specific
@@ -21,14 +20,16 @@ provider that explicitly offers the required extension and run
 
 ## 1. Create production services
 
-1. Provision a managed PostgreSQL database and copy its connection URL. Keep
-   the TLS requirement enabled (usually `sslmode=require` in the URL).
-2. Provision managed Redis and copy its **Redis protocol** connection URL.
-   Do not use a REST-only URL for Django's cache or Channels.
+1. Add Vercel Postgres to the project and use its pooled connection URL,
+   `POSTGRES_URL`. The settings also accept `DATABASE_URL`,
+   `POSTGRES_URL_NON_POOLING`, and `DATABASE_URL_UNPOOLED`.
+2. Redis is optional. Without `REDIS_URL`, Vercel uses in-memory cache and
+   Channels layers, which are local to a function instance and are not shared
+   across instances.
 3. If you need dataset, report, or photo uploads, provision S3-compatible object
    storage separately. Vercel's function filesystem is temporary; don't rely
    on local `MEDIA_ROOT` to retain uploaded files.
-4. Save the service URLs securely. Do not paste credentials into GitHub issues,
+4. Save the database URL securely. Do not paste credentials into GitHub issues,
    source files, or this repository.
 
 ## 2. Import the GitHub project into Vercel
@@ -39,15 +40,14 @@ provider that explicitly offers the required extension and run
 4. Use the `main` branch for production. The root `requirements.txt` installs
    the pinned-range runtime dependencies from `requirements/base.txt`.
 
-The ASGI entrypoint and function timeout are configured in `pyproject.toml`
-and `vercel.json`. Vercel detects Django's `manage.py` and collects static
-assets during its build.
+The ASGI entrypoint is configured in `pyproject.toml`. Vercel detects Django's
+`manage.py` and collects static assets during its build.
 
 ## 3. Add Vercel environment variables
 
 Open **Project → Settings → Environment Variables**. Add these for Production;
-add Preview values too if you want preview deployments to use a separate
-database and Redis instance.
+add Preview values too if you want preview deployments to use separate secrets
+and a separate database.
 
 | Variable | Value |
 |---|---|
@@ -56,8 +56,8 @@ database and Redis instance.
 | `DJANGO_DEBUG` | `False` |
 | `DJANGO_SECRET_KEY` | A new random secret; do not reuse the example value |
 | `FIELD_ENCRYPTION_KEY` | A separate random secret; retain it securely to decrypt stored sensitive values |
-| `DATABASE_URL` | Managed PostgreSQL connection URL with TLS enabled |
-| `REDIS_URL` | Managed Redis TLS URL using the Redis protocol |
+| `POSTGRES_URL` | Vercel Postgres pooled connection URL (or use `DATABASE_URL`) |
+| `REDIS_URL` | Optional Redis-protocol URL; omit it to use per-instance memory backends |
 
 Generate each secret locally in PowerShell; run the command twice and use a
 different result for each variable:
@@ -86,21 +86,20 @@ redeploy so the function receives them.
    npm install --global vercel
    vercel login
    vercel link
-   vercel env pull .env.local --environment=production
    ```
 
 3. Apply Django migrations to the production database:
 
    ```powershell
-   python scripts/manage_vercel.py migrate --noinput
+   cmd /d /c "vercel env run -e production --token=%VERCEL_TOKEN% -- python scripts/manage_vercel.py"
    ```
 
-   The helper reads `.env.local` and selects HQ/serverless settings. Use it for
-   any later management command too. `.env.local` is excluded by `.gitignore`;
-   never commit it.
+   The helper selects HQ/serverless settings and runs `migrate --noinput` by
+   default. Use `vercel env run` for later management commands too so secret
+   values do not need to be copied into `.env.local`.
 4. In Vercel, redeploy the latest `main` commit if needed.
 5. Open the deployment URL and verify `/api/health/` reports healthy database
-   and Redis checks.
+   and cache checks.
 
 Do not run `seed_demo` against production; it creates synthetic demo records
 and credentials. Create the first account using Vercel's project environment
@@ -148,5 +147,7 @@ the initial password to a unique strong password.
 - The Vercel database connection uses standard PostgreSQL and short-lived
   connections. TimescaleDB hypertable creation and other provider-specific
   extensions need a compatible external database and separate verification.
+- Without Redis, caches and Channels are in-memory and not shared across
+  function instances. Celery workers and beat are not run by this deployment.
 - A Vercel deployment is an online HQ web app, not an offline-capable Antarctic
   station installation.
