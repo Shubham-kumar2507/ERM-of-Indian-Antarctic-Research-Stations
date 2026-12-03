@@ -3,6 +3,27 @@ name = "antarcticams"
 version = "0.1.0"
 description = "Indian Antarctic Remote Management System"
 requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.0,<5.2",
+    "djangorestframework>=3.15,<4",
+    "django-extensions>=3.2,<4",
+    "django-otp>=1.5,<2",
+    "whitenoise>=6.8,<7",
+    "dj-database-url>=2.2,<3",
+    "psycopg[binary]>=3.1,<4",
+    "celery>=5.4,<6",
+    "channels>=4.0,<5",
+    "daphne>=4.0,<5",
+    "paho-mqtt>=2.0,<3",
+    "msgpack>=1.0,<2",
+    "zstandard>=0.22,<1",
+    "cryptography>=42.0",
+    "gunicorn>=22.0,<23",
+    "reportlab>=4.1,<5",
+    "openpyxl>=3.1,<4",
+    "Pillow>=10.0,<11",
+    "django-filter>=24.0,<25",
+]
 
 [tool.vercel]
 entrypoint = "config.asgi:application"

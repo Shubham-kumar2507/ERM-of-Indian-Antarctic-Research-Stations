@@ -38,7 +38,9 @@ provider that explicitly offers the required extension and run
 2. Import `Shubham-kumar2507/ERM-of-Indian-Antarctic-Research-Stations`.
 3. Leave the root directory as `.` and let Vercel detect Python/Django.
 4. Use the `main` branch for production. The root `requirements.txt` installs
-   the pinned-range runtime dependencies from `requirements/base.txt`.
+   the pinned-range dependencies from `requirements/base.txt`. Vercel installs
+   its runtime dependencies from `pyproject.toml`; that list omits Redis client
+   extras because the Vercel deployment uses in-memory backends.
 
 The ASGI entrypoint is configured in `pyproject.toml`. Vercel detects Django's
 `manage.py` and collects static assets during its build.
@@ -91,15 +93,27 @@ redeploy so the function receives them.
 3. Apply Django migrations to the production database:
 
    ```powershell
-   cmd /d /c "vercel env run -e production --token=%VERCEL_TOKEN% -- python scripts/manage_vercel.py"
+   python scripts/manage_vercel.py
    ```
 
-   The helper selects HQ/serverless settings and runs `migrate --noinput` by
-   default. Use `vercel env run` for later management commands too so secret
-   values do not need to be copied into `.env.local`.
+   The helper selects HQ/serverless settings, loads `.env.local`, and runs
+   `migrate --noinput` by default. Vercel Secret values are write-only:
+   `vercel env pull` and `vercel env run` cannot recover values that the CLI
+   reports as unavailable. Put the exact Production values for
+   `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, and `POSTGRES_URL` (or
+   `DATABASE_URL`) in the ignored `.env.local` file before running the command.
+   If a value is no longer available, rotate it in Vercel and update the local
+   file too. Do not rotate `FIELD_ENCRYPTION_KEY` if production already has
+   encrypted data unless you have a plan to re-encrypt that data.
 4. In Vercel, redeploy the latest `main` commit if needed.
 5. Open the deployment URL and verify `/api/health/` reports healthy database
    and cache checks.
+
+If a deployment URL returns Vercel's `NOT_FOUND` page, inspect that deployment's
+Build Logs and confirm Vercel produced a Django Function for the configured
+ASGI entrypoint. Also confirm the project root is `.` and that no Build Command
+or Output Directory override is forcing a static/empty deployment. The
+deployment must contain a function before Django routes can respond.
 
 Do not run `seed_demo` against production; it creates synthetic demo records
 and credentials. Create the first account using Vercel's project environment
@@ -130,7 +144,7 @@ the initial password to a unique strong password.
 ## 5. Verify the deployment
 
 - `/` loads the HQ interface.
-- `/api/health/` reports database and Redis as healthy.
+- `/api/health/` reports database and cache as healthy.
 - `/accounts/login/` accepts the new HQ account and requires TOTP verification.
 - `/static/` assets load without requests to third-party CDNs.
 

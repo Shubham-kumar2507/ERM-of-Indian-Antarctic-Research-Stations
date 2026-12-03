@@ -1,4 +1,4 @@
-"""Run Django management commands using environment variables pulled from Vercel."""
+"""Run Django management commands using local Vercel environment values."""
 
 from __future__ import annotations
 
