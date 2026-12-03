@@ -1,4 +1,4 @@
-# AntarcticaMS 🏔️
+# AntarcticaMS
 
 **Indian Antarctic Remote Management System**
 
