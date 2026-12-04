@@ -16,12 +16,9 @@
     <link rel="stylesheet" href="{% static 'css/polar-hud.css' %}">
     <script src="{% static 'js/polar-hud.js' %}" defer></script>
 
-    <!-- Progressive CDN enhancements (graceful offline fallback built into polar-hud.js) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Optional chart and motion enhancements; core styles and controls work offline. -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js" defer></script>
-    <script src="https://cdn.tailwindcss.com" defer></script>
 
     {% block extra_css %}{% endblock %}
 </head>
@@ -31,6 +28,40 @@
       @keydown.window.ctrl.k.prevent="cmdOpen = !cmdOpen"
       @keydown.window.meta.k.prevent="cmdOpen = !cmdOpen"
       @keydown.window.escape="cmdOpen = false; aiOpen = false">
+
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+        <symbol id="icon-dashboard" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v3M20.5 12h-3M12 20.5v-3M3.5 12h3"/></symbol>
+        <symbol id="icon-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v9"/></symbol>
+        <symbol id="icon-signal" viewBox="0 0 24 24"><path d="M5 18a10 10 0 0 1 14 0M8 14.5a5.5 5.5 0 0 1 8 0M11 11a1.5 1.5 0 0 1 2 0M12 20v.1"/></symbol>
+        <symbol id="icon-bolt" viewBox="0 0 24 24"><path d="M13.5 2 5 13h6l-.5 9L19 10h-6l.5-8Z"/></symbol>
+        <symbol id="icon-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+        <symbol id="icon-ship" viewBox="0 0 24 24"><path d="M3 14h18l-2 5H5l-2-5Z"/><path d="M7 14V6h10v8M10 6V3h4v3M3 21c1.5-1 2.5-1 4 0s2.5 1 4 0 2.5-1 4 0 2.5 1 4 0 2.5-1 4 0"/></symbol>
+        <symbol id="icon-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h.5a5.5 5.5 0 0 1 5.5 5.5V20H3.5ZM16 5.5a3 3 0 0 1 0 5.8M17 14h.5a4 4 0 0 1 4 4v2h-4"/></symbol>
+        <symbol id="icon-medical" viewBox="0 0 24 24"><path d="M12 3 21 7v5c0 5-3.8 8-9 9-5.2-1-9-4-9-9V7l9-4Z"/><path d="M12 8v8M8 12h8"/></symbol>
+        <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z"/></symbol>
+        <symbol id="icon-science" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3M8 15h8"/></symbol>
+        <symbol id="icon-tool" viewBox="0 0 24 24"><path d="M14 6a5 5 0 0 0-6.5 6.5L3 17l4 4 4.5-4.5A5 5 0 0 0 18 10l-3 3-4-4 3-3Z"/></symbol>
+        <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M20 4c-9 0-15 3-15 10a6 6 0 0 0 6 6c7 0 10-7 9-16Z"/><path d="M4 21c3-5 7-8 13-11"/></symbol>
+        <symbol id="icon-message" viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/></symbol>
+        <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h17"/><path d="m7 15 4-4 3 2 6-7"/></symbol>
+        <symbol id="icon-station" viewBox="0 0 24 24"><path d="m3 19 6-10 3 5 3-8 6 13H3Z"/><path d="M8 19v-3h3v3M16 19v-2h2v2"/></symbol>
+        <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2.9-1.5 2.6-1.4-.6a8 8 0 0 1-1.7 1l-.2 1.5h-3l-.2-1.5a8 8 0 0 1-1.7-1l-1.4.6-1.5-2.6 1.2-.9A8 8 0 0 1 7 13.2l-1.5-.2v-3l1.5-.2a8 8 0 0 1 .8-1.9l-1.2-.9 1.5-2.6 1.4.6a8 8 0 0 1 1.7-1l.2-1.5h3l.2 1.5a8 8 0 0 1 1.7 1l1.4-.6 1.5 2.6-1.2.9a8 8 0 0 1 .8 1.9l1.5.2v3l-1.5.2a8 8 0 0 1-.7 2Z"/></symbol>
+        <symbol id="icon-alert" viewBox="0 0 24 24"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5M12 17v.1"/></symbol>
+        <symbol id="icon-fuel" viewBox="0 0 24 24"><path d="M12 3s7 7.2 7 12a7 7 0 0 1-14 0c0-4.8 7-12 7-12Z"/><path d="M9 16a3 3 0 0 0 3 3"/></symbol>
+        <symbol id="icon-water" viewBox="0 0 24 24"><path d="M12 3s7 7.2 7 12a7 7 0 0 1-14 0c0-4.8 7-12 7-12Z"/></symbol>
+        <symbol id="icon-building" viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9h8v12M2 21h20"/><path d="M7 7h2M7 11h2M7 15h2M15 12h2M15 16h2"/></symbol>
+        <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+        <symbol id="icon-brain" viewBox="0 0 24 24"><path d="M12 5a4 4 0 0 0-7 2.7A4 4 0 0 0 5 15a4 4 0 0 0 7 3V5ZM12 5a4 4 0 0 1 7 2.7A4 4 0 0 1 19 15a4 4 0 0 1-7 3M8 9h1M15 9h1M8 14h1M15 14h1"/></symbol>
+        <symbol id="icon-document" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></symbol>
+        <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+        <symbol id="icon-satellite" viewBox="0 0 24 24"><path d="m8 16 8-8M6 5l4 4-5 5-4-4 5-5ZM18 19l-4-4 5-5 4 4-5 5ZM13 7l4-4 4 4-4 4M3 21l5-5"/></symbol>
+        <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+        <symbol id="icon-broadcast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></symbol>
+        <symbol id="icon-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2M4 10l3-1 1-3M20 14l-3 1-1 3M4 14l3 1 1 3M20 10l-3-1-1-3"/></symbol>
+        <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    </svg>
 
     <canvas id="aurora-canvas" aria-hidden="true"></canvas>
 
@@ -47,22 +78,22 @@
             </div>
 
             <nav aria-label="Primary Modules" style="flex:1; overflow-y:auto; padding:0.6rem 0;">
-                <a href="{% url 'dashboard:mission_control' %}" class="hud-nav-link {% block nav_dashboard %}{% endblock %}"><span>🎯</span><span x-show="!sidebarCollapsed">Mission Control</span></a>
-                <a href="{% url 'dashboard:digital_twin' %}" class="hud-nav-link {% block nav_twin %}{% endblock %}"><span>🧊</span><span x-show="!sidebarCollapsed">Digital Twin</span></a>
-                <a href="{% url 'telemetry:dashboard' %}" class="hud-nav-link {% block nav_telemetry %}{% endblock %}"><span>📡</span><span x-show="!sidebarCollapsed">Telemetry &amp; IoT</span></a>
-                <a href="{% url 'dashboard:energy' %}" class="hud-nav-link {% block nav_energy %}{% endblock %}"><span>⚡</span><span x-show="!sidebarCollapsed">Energy &amp; Fuel</span></a>
-                <a href="{% url 'inventory:list' %}" class="hud-nav-link {% block nav_inventory %}{% endblock %}"><span>📦</span><span x-show="!sidebarCollapsed">Inventory</span></a>
-                <a href="{% url 'logistics:expeditions' %}" class="hud-nav-link {% block nav_logistics %}{% endblock %}"><span>🚢</span><span x-show="!sidebarCollapsed">Logistics &amp; Cargo</span></a>
-                <a href="{% url 'personnel:roster' %}" class="hud-nav-link {% block nav_personnel %}{% endblock %}"><span>👥</span><span x-show="!sidebarCollapsed">Personnel</span></a>
-                <a href="{% url 'health:teleconsultation' %}" class="hud-nav-link {% block nav_health %}{% endblock %}"><span>🏥</span><span x-show="!sidebarCollapsed">Health &amp; Telemed</span></a>
-                <a href="{% url 'safety:sos' %}" class="hud-nav-link sos-link {% block nav_safety %}{% endblock %}"><span>🆘</span><span x-show="!sidebarCollapsed">Safety &amp; SOS</span></a>
-                <a href="{% url 'research:projects' %}" class="hud-nav-link {% block nav_research %}{% endblock %}"><span>🔬</span><span x-show="!sidebarCollapsed">Research &amp; Data</span></a>
-                <a href="{% url 'maintenance:assets' %}" class="hud-nav-link {% block nav_maintenance %}{% endblock %}"><span>🔧</span><span x-show="!sidebarCollapsed">Maintenance</span></a>
-                <a href="{% url 'environmental:waste' %}" class="hud-nav-link {% block nav_env %}{% endblock %}"><span>🌿</span><span x-show="!sidebarCollapsed">Environmental</span></a>
-                <a href="{% url 'messaging:inbox' %}" class="hud-nav-link {% block nav_msg %}{% endblock %}"><span>💬</span><span x-show="!sidebarCollapsed">Comms &amp; Sync</span></a>
-                <a href="{% url 'reports:list' %}" class="hud-nav-link {% block nav_reports %}{% endblock %}"><span>📊</span><span x-show="!sidebarCollapsed">Reports &amp; Export</span></a>
-                <a href="{% url 'stations:list' %}" class="hud-nav-link {% block nav_stations %}{% endblock %}"><span>🏔️</span><span x-show="!sidebarCollapsed">Stations</span></a>
-                <a href="{% url 'accounts:security_admin' %}" class="hud-nav-link {% block nav_admin %}{% endblock %}"><span>⚙️</span><span x-show="!sidebarCollapsed">Security &amp; Audit</span></a>
+                <a href="{% url 'dashboard:mission_control' %}" class="hud-nav-link {% block nav_dashboard %}{% endblock %}"><svg class="ui-icon"><use href="#icon-dashboard"></use></svg><span x-show="!sidebarCollapsed">Mission Control</span></a>
+                <a href="{% url 'dashboard:digital_twin' %}" class="hud-nav-link {% block nav_twin %}{% endblock %}"><svg class="ui-icon"><use href="#icon-cube"></use></svg><span x-show="!sidebarCollapsed">Digital Twin</span></a>
+                <a href="{% url 'telemetry:dashboard' %}" class="hud-nav-link {% block nav_telemetry %}{% endblock %}"><svg class="ui-icon"><use href="#icon-signal"></use></svg><span x-show="!sidebarCollapsed">Telemetry &amp; IoT</span></a>
+                <a href="{% url 'dashboard:energy' %}" class="hud-nav-link {% block nav_energy %}{% endblock %}"><svg class="ui-icon"><use href="#icon-bolt"></use></svg><span x-show="!sidebarCollapsed">Energy &amp; Fuel</span></a>
+                <a href="{% url 'inventory:list' %}" class="hud-nav-link {% block nav_inventory %}{% endblock %}"><svg class="ui-icon"><use href="#icon-box"></use></svg><span x-show="!sidebarCollapsed">Inventory</span></a>
+                <a href="{% url 'logistics:expeditions' %}" class="hud-nav-link {% block nav_logistics %}{% endblock %}"><svg class="ui-icon"><use href="#icon-ship"></use></svg><span x-show="!sidebarCollapsed">Logistics &amp; Cargo</span></a>
+                <a href="{% url 'personnel:roster' %}" class="hud-nav-link {% block nav_personnel %}{% endblock %}"><svg class="ui-icon"><use href="#icon-users"></use></svg><span x-show="!sidebarCollapsed">Personnel</span></a>
+                <a href="{% url 'health:teleconsultation' %}" class="hud-nav-link {% block nav_health %}{% endblock %}"><svg class="ui-icon"><use href="#icon-medical"></use></svg><span x-show="!sidebarCollapsed">Health &amp; Telemed</span></a>
+                <a href="{% url 'safety:sos' %}" class="hud-nav-link sos-link {% block nav_safety %}{% endblock %}"><svg class="ui-icon"><use href="#icon-alert"></use></svg><span x-show="!sidebarCollapsed">Safety &amp; SOS</span></a>
+                <a href="{% url 'research:projects' %}" class="hud-nav-link {% block nav_research %}{% endblock %}"><svg class="ui-icon"><use href="#icon-science"></use></svg><span x-show="!sidebarCollapsed">Research &amp; Data</span></a>
+                <a href="{% url 'maintenance:assets' %}" class="hud-nav-link {% block nav_maintenance %}{% endblock %}"><svg class="ui-icon"><use href="#icon-tool"></use></svg><span x-show="!sidebarCollapsed">Maintenance</span></a>
+                <a href="{% url 'environmental:waste' %}" class="hud-nav-link {% block nav_env %}{% endblock %}"><svg class="ui-icon"><use href="#icon-leaf"></use></svg><span x-show="!sidebarCollapsed">Environmental</span></a>
+                <a href="{% url 'messaging:inbox' %}" class="hud-nav-link {% block nav_msg %}{% endblock %}"><svg class="ui-icon"><use href="#icon-message"></use></svg><span x-show="!sidebarCollapsed">Comms &amp; Sync</span></a>
+                <a href="{% url 'reports:list' %}" class="hud-nav-link {% block nav_reports %}{% endblock %}"><svg class="ui-icon"><use href="#icon-chart"></use></svg><span x-show="!sidebarCollapsed">Reports &amp; Export</span></a>
+                <a href="{% url 'stations:list' %}" class="hud-nav-link {% block nav_stations %}{% endblock %}"><svg class="ui-icon"><use href="#icon-station"></use></svg><span x-show="!sidebarCollapsed">Stations</span></a>
+                <a href="{% url 'accounts:security_admin' %}" class="hud-nav-link {% block nav_admin %}{% endblock %}"><svg class="ui-icon"><use href="#icon-settings"></use></svg><span x-show="!sidebarCollapsed">Security &amp; Audit</span></a>
             </nav>
 
             <div style="padding:0.75rem; border-top:1px solid var(--border-hud); font-size:0.75rem;" x-show="!sidebarCollapsed">
@@ -80,10 +111,11 @@
             <header class="hud-topbar">
                 <div style="display:flex; align-items:center; gap:0.85rem;">
                     {% if user.is_authenticated %}
-                    <button type="button" @click="mobileNav = !mobileNav" class="hud-btn" style="padding:0.35rem 0.55rem;" aria-label="Menu">☰</button>
+                    <button type="button" @click="mobileNav = !mobileNav" class="hud-btn" style="padding:0.35rem 0.55rem;" aria-label="Menu"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
                     {% endif %}
                     <a href="{% url 'core:landing' %}" style="text-decoration:none; display:flex; align-items:center; gap:0.5rem;">
-                        <span class="font-orbitron" style="color:var(--cyan); font-weight:700; font-size:1.02rem;">🏔️ AntarcticaMS</span>
+                        <svg class="ui-icon" style="color:var(--cyan); width:1.35rem; height:1.35rem;"><use href="#icon-station"></use></svg>
+                        <span class="font-orbitron" style="color:var(--cyan); font-weight:700; font-size:1.02rem;">AntarcticaMS</span>
                     </a>
                     <span class="hud-badge badge-{{ STATION_MODE }}">{{ STATION_MODE }}</span>
                     {% if ACTIVE_SOS_COUNT > 0 %}
@@ -112,11 +144,11 @@
                     </button>
 
                     <button type="button" @click="aiOpen = !aiOpen" class="hud-btn hud-btn-aurora" style="padding:0.3rem 0.7rem; font-size:0.75rem;">
-                        🤖 AI Copilot
+                        <svg class="ui-icon"><use href="#icon-brain"></use></svg> AI Copilot
                     </button>
 
                     <a href="{% url 'telemetry:alerts' %}" class="hud-btn {% if ACTIVE_ALERTS_COUNT > 0 %}hud-btn-danger{% endif %}" style="padding:0.3rem 0.65rem; font-size:0.75rem;">
-                        🔔 {{ ACTIVE_ALERTS_COUNT }}
+                        <svg class="ui-icon"><use href="#icon-alert"></use></svg> {{ ACTIVE_ALERTS_COUNT }}
                     </a>
 
                     <a href="{% url 'accounts:profile' %}" style="color:var(--ice); text-decoration:none; font-size:0.82rem;">
@@ -181,8 +213,8 @@
     <div x-show="aiOpen" x-cloak style="position:fixed; right:1rem; bottom:1rem; width:min(420px, 94vw); z-index:55;">
         <div class="hud-card" style="background:rgba(6, 13, 28, 0.96); border-color:var(--aurora);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
-                <span class="font-orbitron" style="color:var(--aurora); font-size:0.85rem;">🤖 POLAR AI COPILOT</span>
-                <button type="button" @click="aiOpen = false" class="hud-btn" style="padding:0.15rem 0.5rem; font-size:0.72rem;">✕</button>
+                <span class="font-orbitron" style="color:var(--aurora); font-size:0.85rem;"><svg class="ui-icon"><use href="#icon-brain"></use></svg> POLAR AI COPILOT</span>
+                <button type="button" @click="aiOpen = false" class="hud-btn" style="padding:0.15rem 0.5rem; font-size:0.72rem;" aria-label="Close AI assistant"><svg class="ui-icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
             </div>
             <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.6rem;">
                 <button type="button" @click="askAI('Show me Maitri power usage this week')" class="hud-btn" style="font-size:0.7rem; padding:0.2rem 0.5rem;">Maitri Power 7d</button>
@@ -219,24 +251,24 @@
                 aiLinks: [],
                 aiLoading: false,
                 commands: [
-                    { label: "🎯 Mission Control Dashboard", url: "{% url 'dashboard:mission_control' %}", category: "COMMAND" },
-                    { label: "🧊 Station Digital Twin", url: "{% url 'dashboard:digital_twin' %}", category: "TWIN" },
-                    { label: "⚡ Energy & Fuel Forecasting", url: "{% url 'dashboard:energy' %}", category: "UTILITIES" },
-                    { label: "📡 IoT Telemetry & Sensors", url: "{% url 'telemetry:dashboard' %}", category: "SENSORS" },
-                    { label: "🔔 Alert Center", url: "{% url 'telemetry:alerts' %}", category: "ALERTS" },
-                    { label: "📦 Inventory & Expiry", url: "{% url 'inventory:list' %}", category: "STOCK" },
-                    { label: "🚢 Logistics & Expeditions", url: "{% url 'logistics:expeditions' %}", category: "CARGO" },
-                    { label: "👥 Expedition Roster & Duties", url: "{% url 'personnel:roster' %}", category: "CREW" },
-                    { label: "🏥 Health & Telemedicine", url: "{% url 'health:teleconsultation' %}", category: "MEDICAL" },
-                    { label: "🆘 SOS Emergency & Drills", url: "{% url 'safety:sos' %}", category: "EMERGENCY" },
-                    { label: "🧭 Field Party Tracking", url: "{% url 'safety:field_parties' %}", category: "FIELD" },
-                    { label: "🔬 Research & Datasets", url: "{% url 'research:projects' %}", category: "SCIENCE" },
-                    { label: "🔧 Assets & Work Orders", url: "{% url 'maintenance:assets' %}", category: "MAINT" },
-                    { label: "🌿 Environmental Compliance", url: "{% url 'environmental:waste' %}", category: "TREATY" },
-                    { label: "💬 Low-Bandwidth Comms & Sync", url: "{% url 'messaging:inbox' %}", category: "COMMS" },
-                    { label: "📊 Reports & PDF/Excel Export", url: "{% url 'reports:generate' %}", category: "EXPORT" },
-                    { label: "🏔️ Station Profiles", url: "{% url 'stations:list' %}", category: "STATIONS" },
-                    { label: "⚙️ Security & Audit Logs", url: "{% url 'accounts:security_admin' %}", category: "ADMIN" },
+                    { label: "Mission Control Dashboard", url: "{% url 'dashboard:mission_control' %}", category: "COMMAND" },
+                    { label: "Station Digital Twin", url: "{% url 'dashboard:digital_twin' %}", category: "TWIN" },
+                    { label: "Energy & Fuel Forecasting", url: "{% url 'dashboard:energy' %}", category: "UTILITIES" },
+                    { label: "IoT Telemetry & Sensors", url: "{% url 'telemetry:dashboard' %}", category: "SENSORS" },
+                    { label: "Alert Center", url: "{% url 'telemetry:alerts' %}", category: "ALERTS" },
+                    { label: "Inventory & Expiry", url: "{% url 'inventory:list' %}", category: "STOCK" },
+                    { label: "Logistics & Expeditions", url: "{% url 'logistics:expeditions' %}", category: "CARGO" },
+                    { label: "Expedition Roster & Duties", url: "{% url 'personnel:roster' %}", category: "CREW" },
+                    { label: "Health & Telemedicine", url: "{% url 'health:teleconsultation' %}", category: "MEDICAL" },
+                    { label: "SOS Emergency & Drills", url: "{% url 'safety:sos' %}", category: "EMERGENCY" },
+                    { label: "Field Party Tracking", url: "{% url 'safety:field_parties' %}", category: "FIELD" },
+                    { label: "Research & Datasets", url: "{% url 'research:projects' %}", category: "SCIENCE" },
+                    { label: "Assets & Work Orders", url: "{% url 'maintenance:assets' %}", category: "MAINT" },
+                    { label: "Environmental Compliance", url: "{% url 'environmental:waste' %}", category: "TREATY" },
+                    { label: "Low-Bandwidth Comms & Sync", url: "{% url 'messaging:inbox' %}", category: "COMMS" },
+                    { label: "Reports & PDF/Excel Export", url: "{% url 'reports:generate' %}", category: "EXPORT" },
+                    { label: "Station Profiles", url: "{% url 'stations:list' %}", category: "STATIONS" },
+                    { label: "Security & Audit Logs", url: "{% url 'accounts:security_admin' %}", category: "ADMIN" },
                 ],
                 filteredCommands() {
                     const q = this.cmdFilter.toLowerCase();

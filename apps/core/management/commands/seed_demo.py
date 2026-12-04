@@ -618,10 +618,83 @@ class Command(BaseCommand):
                 "latitude": -69.392,
                 "longitude": 76.218,
                 "collector": created_users["bharati-scientist"],
+                "description": "Blue-ice core section collected for oxygen isotope profiling.",
                 "storage_conditions": "-25°C Core Freezer",
                 "quantity": "1.2m core section",
             },
         )
+        research_sample_specs = [
+            (
+                "BH-ROCK-2026-012",
+                SampleLog.SampleType.ROCK,
+                "Stornes Peninsula, west transect",
+                "Granite surface specimen collected for mineral composition analysis.",
+                "Dry, sealed specimen container",
+                "0.8 kg",
+            ),
+            (
+                "BH-WATER-2026-006",
+                SampleLog.SampleType.WATER,
+                "Freshwater lake outlet, Sector 2",
+                "Surface water aliquot collected for ionic and isotope analysis.",
+                "4°C laboratory refrigerator",
+                "500 mL",
+            ),
+            (
+                "BH-SOIL-2026-018",
+                SampleLog.SampleType.SOIL,
+                "Broknes Peninsula, site B-4",
+                "Top-layer sediment collected for particle-size analysis.",
+                "Sealed, ambient dry storage",
+                "250 g",
+            ),
+            (
+                "BH-BIO-2026-003",
+                SampleLog.SampleType.BIOLOGICAL,
+                "Shallow lake margin, Sector 1",
+                "Synthetic demonstration record for a microbial mat specimen.",
+                "4°C, sterile sample vial",
+                "1 vial",
+            ),
+            (
+                "BH-ATM-2026-009",
+                SampleLog.SampleType.ATMOSPHERIC,
+                "Bharati meteorology mast",
+                "Air filter cassette collected for aerosol particle analysis.",
+                "Sealed, desiccated container",
+                "1 filter cassette",
+            ),
+            (
+                "BH-OTHER-2026-002",
+                SampleLog.SampleType.OTHER,
+                "Bharati laboratory, bench 3",
+                "Reference material retained for instrument calibration.",
+                "Follow laboratory handling protocol",
+                "1 reference vial",
+            ),
+        ]
+        for (
+            sample_id,
+            sample_type,
+            location,
+            description,
+            storage,
+            quantity,
+        ) in research_sample_specs:
+            SampleLog.objects.get_or_create(
+                sample_id=sample_id,
+                defaults={
+                    "project": proj,
+                    "station": bharati,
+                    "sample_type": sample_type,
+                    "collection_date": now - timedelta(days=1),
+                    "collection_location": location,
+                    "collector": created_users["bharati-scientist"],
+                    "description": description,
+                    "storage_conditions": storage,
+                    "quantity": quantity,
+                },
+            )
         Dataset.objects.get_or_create(
             project=proj,
             title="Larsemann AWS Surface Radiation & Wind NetCDF (2026)",

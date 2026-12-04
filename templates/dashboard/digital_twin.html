@@ -11,9 +11,9 @@
                 <h2 class="font-orbitron" style="color:var(--cyan); margin:0.35rem 0 0;">{% if station %}{{ station.name }} Systems Architecture{% else %}Station Digital Twin{% endif %}</h2>
             </div>
             <div style="display:flex; gap:0.45rem;">
-                <button type="button" @click="selectedSubsystem = 'power'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'power' }">⚡ Power Loop</button>
-                <button type="button" @click="selectedSubsystem = 'thermal'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'thermal' }">💧 Thermal &amp; Water</button>
-                <button type="button" @click="selectedSubsystem = 'buildings'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'buildings' }">🏢 Modules</button>
+                <button type="button" @click="selectedSubsystem = 'power'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'power' }"><svg class="ui-icon" aria-hidden="true"><use href="#icon-bolt"></use></svg> Power Loop</button>
+                <button type="button" @click="selectedSubsystem = 'thermal'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'thermal' }"><svg class="ui-icon" aria-hidden="true"><use href="#icon-water"></use></svg> Thermal &amp; Water</button>
+                <button type="button" @click="selectedSubsystem = 'buildings'" class="hud-btn" :class="{ 'hud-btn-aurora': selectedSubsystem === 'buildings' }"><svg class="ui-icon" aria-hidden="true"><use href="#icon-building"></use></svg> Modules</button>
             </div>
         </div>
     </section>

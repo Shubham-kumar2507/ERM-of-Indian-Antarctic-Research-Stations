@@ -7,16 +7,16 @@
     <section class="hud-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
             <div>
-                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🔧 Equipment Asset Registry &amp; Predictive AI</h2>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-tool"></use></svg> Equipment Asset Registry &amp; Predictive AI</h2>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Vehicles, generators, snow-melters, and scientific instruments</p>
             </div>
-            <a href="{% url 'maintenance:work_orders' %}" class="hud-btn hud-btn-aurora">📋 Work Order Board →</a>
+            <a href="{% url 'maintenance:work_orders' %}" class="hud-btn hud-btn-aurora"><svg class="ui-icon" aria-hidden="true"><use href="#icon-document"></use></svg> Work Order Board →</a>
         </div>
     </section>
 
     {% if predictive_flags %}
     <section class="hud-card hud-card-critical">
-        <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.95rem;">🧠 AI Predictive Maintenance Flags</h3>
+        <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.95rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-brain"></use></svg> AI Predictive Maintenance Flags</h3>
         {% for f in predictive_flags %}
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; padding:0.55rem 0; border-bottom:1px solid rgba(245,158,11,0.18);">
             <div>

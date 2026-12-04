@@ -24,6 +24,7 @@ from apps.maintenance.models import (
 )
 from apps.messaging.models import Message, SyncLog, decompress_payload
 from apps.personnel.models import ExpeditionMember
+from apps.research.models import ResearchProject, SampleLog
 from apps.safety.models import FieldParty, SOSAlert
 from apps.safety.tasks import check_overdue_parties
 from apps.stations.models import Station
@@ -313,6 +314,53 @@ class AntarcticaPlatformIntegrationTests(TestCase):
         self.assertTrue(Station.objects.filter(code="bharati").exists())
         self.assertTrue(Station.objects.filter(code="maitri").exists())
         self.assertGreaterEqual(Sensor.objects.count(), 24)
+        seeded_types = set(SampleLog.objects.values_list("sample_type", flat=True))
+        self.assertEqual(seeded_types, set(SampleLog.SampleType.values))
+
+    def test_research_portal_can_create_project_then_log_sample(self) -> None:
+        self.client.force_login(self.scientist)
+        page = self.client.get(reverse("research:projects"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'name="action" value="create_project"')
+        self.assertContains(page, "Create your first research project")
+
+        response = self.client.post(
+            reverse("research:projects"),
+            {
+                "action": "create_project",
+                "station_id": self.bharati.pk,
+                "title": "Coastal snow chemistry survey",
+                "institution": "NCPOR Goa",
+                "discipline": ResearchProject.Discipline.GLACIOLOGY,
+            },
+        )
+        self.assertRedirects(response, reverse("research:projects"))
+        project = ResearchProject.objects.get(title="Coastal snow chemistry survey")
+
+        response = self.client.post(
+            reverse("research:projects"),
+            {
+                "action": "log_sample",
+                "project_id": project.pk,
+                "sample_id": "BH-SNOW-TEST-001",
+                "sample_type": SampleLog.SampleType.OTHER,
+                "collection_location": "Broknes Peninsula, site C-2",
+                "description": "Surface snow sample collected for ion analysis.",
+                "quantity": "250 g",
+                "storage_conditions": "-20°C freezer",
+            },
+        )
+        self.assertRedirects(response, reverse("research:projects"))
+        sample = SampleLog.objects.get(sample_id="BH-SNOW-TEST-001")
+        self.assertEqual(sample.project, project)
+        self.assertEqual(sample.station, self.bharati)
+        self.assertEqual(sample.collector, self.scientist)
+
+        page = self.client.get(reverse("research:projects"))
+        self.assertContains(page, "Coastal snow chemistry survey")
+        self.assertContains(page, "BH-SNOW-TEST-001")
+        for sample_type, label in SampleLog.SampleType.choices:
+            self.assertContains(page, f'value="{sample_type}">{label}</option>')
 
     def test_all_futuristic_hud_pages_render_cleanly(self) -> None:
         call_command("seed_demo")

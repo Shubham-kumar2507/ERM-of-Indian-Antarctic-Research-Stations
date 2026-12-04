@@ -7,7 +7,7 @@
     <!-- Top Live Event Ticker -->
     <div class="hud-ticker" hx-get="{% url 'dashboard:ticker' %}" hx-trigger="load, every 30s" hx-swap="innerHTML">
         <div class="hud-ticker-track font-mono" style="font-size:0.78rem; color:var(--ice);">
-            🛰️ INITIALIZING POLAR TELEMETRY STREAM · BHARATI &amp; MAITRI COMMAND ACTIVE · PRESS CTRL+K FOR COMMAND PALETTE
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-satellite"></use></svg> INITIALIZING POLAR TELEMETRY STREAM · BHARATI &amp; MAITRI COMMAND ACTIVE · PRESS CTRL+K FOR COMMAND PALETTE
         </div>
     </div>
 
@@ -95,15 +95,15 @@
             <div style="display:grid; gap:0.55rem; font-size:0.8rem;">
                 <div>
                     <div style="display:flex; justify-content:space-between; margin-bottom:0.2rem;">
-                        <span style="color:var(--ice);">⛽ Fuel Reserve (~{{ s.fuel_forecast.days_remaining }} days left)</span>
+                        <span style="color:var(--ice);"><svg class="ui-icon" aria-hidden="true"><use href="#icon-fuel"></use></svg> Fuel Reserve (~{{ s.fuel_forecast.days_remaining }} days left)</span>
                         <span class="font-mono" style="color:var(--aurora);">{{ s.fuel_forecast.current_pct }}%</span>
                     </div>
                     <div class="fuel-bar-track"><div class="fuel-bar-fill" style="width:{{ s.fuel_forecast.current_pct }}%;"></div></div>
                 </div>
                 <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; padding-top:0.25rem; border-top:1px solid rgba(0,229,255,0.1);">
-                    <span>💧 Water: <strong class="font-mono">{{ s.telemetry.water_level.value|default:"82" }}%</strong></span>
-                    <span>❄️ Snow-Melt: <strong class="font-mono">{{ s.telemetry.snow_melt.value|default:"1450" }} L</strong></span>
-                    <span>🏢 Buildings: <strong class="font-mono">{{ s.health.buildings_ok }}/{{ s.health.buildings_total }} OK</strong></span>
+                    <span><svg class="ui-icon" aria-hidden="true"><use href="#icon-water"></use></svg> Water: <strong class="font-mono">{{ s.telemetry.water_level.value|default:"82" }}%</strong></span>
+                    <span><svg class="ui-icon" aria-hidden="true"><use href="#icon-snow"></use></svg> Snow-Melt: <strong class="font-mono">{{ s.telemetry.snow_melt.value|default:"1450" }} L</strong></span>
+                    <span><svg class="ui-icon" aria-hidden="true"><use href="#icon-building"></use></svg> Buildings: <strong class="font-mono">{{ s.health.buildings_ok }}/{{ s.health.buildings_total }} OK</strong></span>
                 </div>
             </div>
         </section>
@@ -116,7 +116,7 @@
     <div class="grid-auto grid-2">
         <section class="hud-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;">🌍 Interactive 3D Antarctica Globe</h3>
+                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-globe"></use></svg> Interactive 3D Antarctica Globe</h3>
                 <span class="font-mono" style="font-size:0.72rem; color:var(--text-muted);">Drag to rotate · Cyan=Station · Green=Field Party</span>
             </div>
             <div id="globe-container" style="height:290px; width:100%;"></div>
@@ -124,7 +124,7 @@
 
         <section class="hud-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;">⚡ 7-Day Power Load Profile</h3>
+                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-bolt"></use></svg> 7-Day Power Load Profile</h3>
                 <a href="{% url 'dashboard:energy' %}" class="hud-btn" style="padding:0.2rem 0.55rem; font-size:0.72rem;">Energy &amp; Fuel →</a>
             </div>
             <div id="power-mix-chart" style="height:290px; width:100%;"></div>
@@ -135,7 +135,7 @@
     <div class="grid-auto grid-2">
         <section class="hud-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
-                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;">🚨 Alert Center</h3>
+                <h3 class="font-orbitron" style="color:var(--cyan); margin:0; font-size:0.95rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Alert Center</h3>
                 <a href="{% url 'telemetry:alerts' %}" class="hud-btn" style="padding:0.2rem 0.55rem; font-size:0.72rem;">All Alerts</a>
             </div>
             {% for alert in alerts %}
@@ -152,13 +152,13 @@
                 </form>
             </div>
             {% empty %}
-            <p style="color:var(--aurora); font-size:0.85rem;">✅ All telemetry systems nominal — zero unacknowledged alerts.</p>
+            <p style="color:var(--aurora); font-size:0.85rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-check"></use></svg> All telemetry systems nominal — zero unacknowledged alerts.</p>
             {% endfor %}
         </section>
 
         <section class="hud-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
-                <h3 class="font-orbitron" style="color:var(--aurora); margin:0; font-size:0.95rem;">🧠 AI Predictive Risk Layer</h3>
+                <h3 class="font-orbitron" style="color:var(--aurora); margin:0; font-size:0.95rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-brain"></use></svg> AI Predictive Risk Layer</h3>
                 <span class="hud-badge badge-aurora">LIVE INFERENCE</span>
             </div>
             {% for adv in predictive_alerts %}

@@ -1,87 +1,191 @@
 {% extends "base.html" %}
-{% block title %}Research Projects & Science Data — AntarcticaMS{% endblock %}
+{% block title %}Research &amp; Sample Register — AntarcticaMS{% endblock %}
 {% block nav_research %}active{% endblock %}
 
 {% block content %}
-<div style="display:grid; gap:1.25rem;">
-    <section class="hud-card">
-        <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">🔬 Antarctic Research Projects, Samples &amp; Publications</h2>
-        <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Permits, PI assignments, instrument bookings, ice-core/water sample chain-of-custody, datasets, and publications</p>
-    </section>
+<div class="page-stack">
+    <header class="page-heading hud-card">
+        <div>
+            <p class="eyebrow">SCIENCE OPERATIONS</p>
+            <h1 class="page-title">Research &amp; Sample Register</h1>
+            <p class="page-description">Manage approved projects, field collections, laboratory samples, datasets and publications.</p>
+        </div>
+        <div class="page-heading-meta">
+            <span class="hud-badge badge-cyan">{{ projects|length }} projects</span>
+        </div>
+    </header>
 
-    <div class="grid-auto grid-2">
-        {% for p in projects %}
-        <section class="hud-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="hud-badge badge-cyan">{{ p.station.code|upper }} · {{ p.get_discipline_display }}</span>
-                <span class="hud-badge badge-aurora">{{ p.get_status_display }}</span>
-            </div>
-            <h3 style="margin:0.45rem 0 0.25rem;">{{ p.title }}</h3>
-            <p style="font-size:0.8rem; color:var(--ice); margin:0 0 0.4rem;">PI: {{ p.principal_investigator.get_full_name|default:p.principal_investigator.username }} ({{ p.institution }})</p>
-            <p style="font-size:0.78rem; color:var(--text-muted); margin:0 0 0.5rem;">{{ p.description|truncatewords:26 }}</p>
-            <div class="font-mono" style="font-size:0.74rem; color:var(--aurora);">
-                Permit: {{ p.permit_number|default:"Pending" }}{% if p.permit_valid_until %} · Valid until {{ p.permit_valid_until }}{% endif %}
-            </div>
-        </section>
-        {% empty %}
-        <div class="hud-card">No research projects found.</div>
-        {% endfor %}
-    </div>
-
-    <div class="grid-auto grid-2">
-        <section class="hud-card">
-            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Log Field / Lab Sample</h3>
-            <form method="post" style="display:grid; gap:0.55rem;">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="log_sample">
-                <select name="project_id" class="hud-input" required>
-                    {% for p in projects %}
-                    <option value="{{ p.pk }}">{{ p.title }}</option>
+    {% if not projects %}
+    <section class="hud-card empty-state">
+        <div>
+            <p class="eyebrow">GET STARTED</p>
+            <h2 class="section-title">Create your first research project</h2>
+            <p class="page-description">A project is required before field or laboratory samples can be registered. The project will be linked to the selected station.</p>
+        </div>
+        <form method="post" class="form-grid">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_project">
+            <div class="form-field">
+                <label for="project-station">Station</label>
+                <select id="project-station" name="station_id" class="hud-input" required>
+                    {% for station in stations %}
+                    <option value="{{ station.pk }}">{{ station.name }} ({{ station.code|upper }})</option>
                     {% endfor %}
                 </select>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-                    <input type="text" name="sample_id" placeholder="Sample ID (e.g. ICE-2026-09)" class="hud-input" required>
-                    <select name="sample_type" class="hud-input">
-                        <option value="ice_core">Ice Core</option>
-                        <option value="water">Water</option>
-                        <option value="rock">Rock</option>
-                        <option value="soil">Soil</option>
-                        <option value="biological">Biological</option>
-                        <option value="atmospheric">Atmospheric</option>
+            </div>
+            <div class="form-field">
+                <label for="project-title">Project title</label>
+                <input id="project-title" name="title" type="text" class="hud-input" placeholder="e.g. Larsemann Hills seasonal snow chemistry" maxlength="250" required>
+            </div>
+            <div class="form-field">
+                <label for="project-institution">Institution</label>
+                <input id="project-institution" name="institution" type="text" class="hud-input" placeholder="e.g. NCPOR Goa" maxlength="200" required>
+            </div>
+            <div class="form-field">
+                <label for="project-discipline">Research discipline</label>
+                <select id="project-discipline" name="discipline" class="hud-input" required>
+                    {% for value, label in disciplines %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-field form-field-wide">
+                <label for="project-description">Project summary <span class="optional-label">Optional</span></label>
+                <textarea id="project-description" name="description" class="hud-input" rows="2" placeholder="Briefly describe the research activity."></textarea>
+            </div>
+            <div class="form-field form-field-wide">
+                <label for="project-objectives">Objectives <span class="optional-label">Optional</span></label>
+                <textarea id="project-objectives" name="objectives" class="hud-input" rows="2" placeholder="Key questions or expected outcomes."></textarea>
+            </div>
+            <div class="form-actions form-field-wide">
+                {% if stations %}
+                <button type="submit" class="hud-btn hud-btn-primary">Create project</button>
+                {% else %}
+                <p class="form-help">No active station is assigned to your account. Ask an administrator to assign one.</p>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+    {% endif %}
+
+    {% if projects %}
+    <section aria-labelledby="projects-heading">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">PROJECT PORTFOLIO</p>
+                <h2 id="projects-heading" class="section-title">Research projects</h2>
+            </div>
+            <span class="hud-badge badge-cyan">{{ projects|length }} projects</span>
+        </div>
+        <div class="grid-auto grid-2">
+            {% for p in projects %}
+            <article class="hud-card project-card">
+                <div class="project-card-meta">
+                    <span class="hud-badge badge-cyan">{{ p.station.code|upper }} · {{ p.get_discipline_display }}</span>
+                    <span class="hud-badge badge-aurora">{{ p.get_status_display }}</span>
+                </div>
+                <h3 class="project-title">{{ p.title }}</h3>
+                <p class="project-investigator">Principal investigator: {{ p.principal_investigator.get_full_name|default:p.principal_investigator.username }} <span>· {{ p.institution }}</span></p>
+                <p class="project-summary">{{ p.description|truncatewords:32 }}</p>
+                <p class="project-permit">Permit: {{ p.permit_number|default:"Not recorded" }}{% if p.permit_valid_until %} · Valid through {{ p.permit_valid_until }}{% endif %}</p>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="grid-auto grid-2 research-workspace">
+        <section class="hud-card" aria-labelledby="sample-form-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">FIELD &amp; LABORATORY</p>
+                    <h2 id="sample-form-heading" class="section-title">Log a sample</h2>
+                </div>
+            </div>
+            <form method="post" class="form-grid">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="log_sample">
+                <div class="form-field form-field-wide">
+                    <label for="sample-project">Research project</label>
+                    <select id="sample-project" name="project_id" class="hud-input" required>
+                        {% for p in projects %}
+                        <option value="{{ p.pk }}">{{ p.title }} · {{ p.station.code|upper }}</option>
+                        {% endfor %}
                     </select>
                 </div>
-                <input type="text" name="collection_location" placeholder="Collection location / GPS sector" class="hud-input" required>
-                <input type="text" name="description" placeholder="Sample notes & storage..." class="hud-input" required>
-                <button type="submit" class="hud-btn hud-btn-aurora">Log Sample</button>
+                <div class="form-field">
+                    <label for="sample-id">Sample ID</label>
+                    <input id="sample-id" type="text" name="sample_id" placeholder="e.g. BH-ICE-2026-042" class="hud-input" maxlength="64" required>
+                    <span class="form-help">Use a unique identifier for traceability.</span>
+                </div>
+                <div class="form-field">
+                    <label for="sample-type">Sample type</label>
+                    <select id="sample-type" name="sample_type" class="hud-input" required>
+                        {% for value, label in sample_types %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-field form-field-wide">
+                    <label for="sample-location">Collection location</label>
+                    <input id="sample-location" type="text" name="collection_location" placeholder="Field sector, site or GPS coordinates" class="hud-input" maxlength="200" required>
+                </div>
+                <div class="form-field">
+                    <label for="sample-quantity">Quantity</label>
+                    <input id="sample-quantity" type="text" name="quantity" placeholder="e.g. 1.2 m core section" class="hud-input" maxlength="64">
+                </div>
+                <div class="form-field">
+                    <label for="sample-storage">Storage conditions</label>
+                    <input id="sample-storage" type="text" name="storage_conditions" placeholder="e.g. −25 °C core freezer" class="hud-input" maxlength="200">
+                </div>
+                <div class="form-field form-field-wide">
+                    <label for="sample-description">Collection notes</label>
+                    <textarea id="sample-description" name="description" placeholder="Collection method, handling notes and relevant observations." class="hud-input" rows="3" required></textarea>
+                </div>
+                <div class="form-actions form-field-wide">
+                    <button type="submit" class="hud-btn hud-btn-primary">Save sample record</button>
+                    <span class="form-help">Collection time and collector are recorded automatically.</span>
+                </div>
             </form>
         </section>
 
-        <section class="hud-card">
-            <h3 class="font-orbitron" style="color:var(--cyan); margin-top:0; font-size:0.95rem;">Recent Samples &amp; Publications</h3>
-            <table class="hud-table">
-                <thead><tr><th>ID</th><th>Type</th><th>Location</th><th>Status</th></tr></thead>
-                <tbody>
-                {% for s in samples|slice:":6" %}
-                    <tr>
-                        <td class="font-mono" style="color:var(--cyan);">{{ s.sample_id }}</td>
-                        <td>{{ s.get_sample_type_display }}</td>
-                        <td>{{ s.collection_location }}</td>
-                        <td><span class="hud-badge badge-ice">{{ s.get_analysis_status_display }}</span></td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="4" style="color:var(--text-muted);">No samples logged.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-            {% if publications %}
-            <div style="margin-top:0.85rem; padding-top:0.65rem; border-top:1px solid var(--border-hud);">
-                <strong style="font-size:0.8rem; color:var(--aurora);">Publications &amp; Datasets:</strong>
+        <section class="hud-card" aria-labelledby="recent-samples-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">CHAIN OF CUSTODY</p>
+                    <h2 id="recent-samples-heading" class="section-title">Recent samples</h2>
+                </div>
+                <span class="hud-badge badge-ice">{{ samples|length }} records</span>
+            </div>
+            <div class="table-scroll">
+                <table class="hud-table">
+                    <thead><tr><th>Sample ID</th><th>Type</th><th>Location</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for s in samples|slice:":8" %}
+                        <tr>
+                            <td class="font-mono sample-id">{{ s.sample_id }}</td>
+                            <td>{{ s.get_sample_type_display }}</td>
+                            <td>{{ s.collection_location }}</td>
+                            <td><span class="hud-badge badge-ice">{{ s.get_analysis_status_display }}</span></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="table-empty">No samples recorded for these projects yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if publications or datasets %}
+            <div class="research-outputs">
+                <p class="eyebrow">RESEARCH OUTPUTS</p>
                 {% for pub in publications|slice:":3" %}
-                <div style="font-size:0.78rem; color:var(--ice); margin-top:0.25rem;">• {{ pub.title }} ({{ pub.status }})</div>
+                <div class="output-row"><span>{{ pub.title }}</span><span class="hud-badge badge-ice">{{ pub.get_status_display }}</span></div>
+                {% endfor %}
+                {% for dataset in datasets|slice:":3" %}
+                <div class="output-row"><span>{{ dataset.title }}</span><span class="hud-badge badge-cyan">{{ dataset.get_format_display }}</span></div>
                 {% endfor %}
             </div>
             {% endif %}
         </section>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

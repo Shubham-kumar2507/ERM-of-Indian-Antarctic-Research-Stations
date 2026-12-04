@@ -40,6 +40,11 @@ docker compose exec web python manage.py init_timescaledb
 docker compose exec web python manage.py seed_demo
 ```
 
+The demo seed is synthetic and can be re-run safely in a disposable development
+database. It includes research projects and example rock, ice-core, water, soil,
+biological, atmospheric, and other sample records. Do not run it against a
+production database containing operational data.
+
 ## Deploy the HQ web app to Vercel
 
 See [the Vercel deployment guide](docs/DEPLOY_VERCEL.md) for managed database

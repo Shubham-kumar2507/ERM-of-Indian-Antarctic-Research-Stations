@@ -7,7 +7,7 @@
     <section class="hud-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
             <div>
-                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">📦 Inventory &amp; QR/Barcode Stock Control</h2>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-box"></use></svg> Inventory &amp; QR/Barcode Stock Control</h2>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Food, medicine, spares &amp; scientific consumables · Low stock items: <strong style="color:var(--amber);">{{ low_count }}</strong></p>
             </div>
             <a href="{% url 'inventory:expiring' %}" class="hud-btn hud-btn-danger">⏳ Expiring &amp; Reorder Alerts</a>

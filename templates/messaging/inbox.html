@@ -7,16 +7,16 @@
     <section class="hud-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
             <div>
-                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">💬 Store-and-Forward Comms &amp; Delta Sync</h2>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-message"></use></svg> Store-and-Forward Comms &amp; Delta Sync</h2>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Zstandard compressed payloads · SHA-256 delta hashing · Queued messages: <strong style="color:var(--aurora);">{{ queued_count }}</strong></p>
             </div>
             <div style="display:flex; gap:0.5rem;">
                 <form method="post" style="margin:0;">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="trigger_sync">
-                    <button type="submit" class="hud-btn hud-btn-aurora">🛰️ Flush Satellite Delta Sync</button>
+                    <button type="submit" class="hud-btn hud-btn-aurora"><svg class="ui-icon" aria-hidden="true"><use href="#icon-satellite"></use></svg> Flush Satellite Delta Sync</button>
                 </form>
-                <a href="{% url 'messaging:task_board' %}" class="hud-btn">📌 Shared Task Board →</a>
+                <a href="{% url 'messaging:task_board' %}" class="hud-btn"><svg class="ui-icon" aria-hidden="true"><use href="#icon-pin"></use></svg> Shared Task Board →</a>
             </div>
         </div>
     </section>
@@ -45,7 +45,7 @@
         </section>
 
         <section class="hud-card">
-            <h3 class="font-orbitron" style="color:var(--aurora); margin-top:0; font-size:0.95rem;">📢 Station &amp; HQ Bulletins</h3>
+            <h3 class="font-orbitron" style="color:var(--aurora); margin-top:0; font-size:0.95rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-broadcast"></use></svg> Station &amp; HQ Bulletins</h3>
             {% for a in announcements %}
             <div style="padding:0.5rem 0; border-bottom:1px solid rgba(0,229,255,0.1);">
                 <span class="hud-badge {% if a.priority == 'critical' %}badge-red{% elif a.priority == 'important' %}badge-amber{% else %}badge-cyan{% endif %}">{{ a.priority }}</span>

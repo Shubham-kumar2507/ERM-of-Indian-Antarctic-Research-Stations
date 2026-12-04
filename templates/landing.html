@@ -16,29 +16,29 @@
         </p>
         <div style="display:flex; justify-content:center; gap:0.85rem; flex-wrap:wrap;">
             {% if user.is_authenticated %}
-            <a href="{% url 'dashboard:mission_control' %}" class="hud-btn hud-btn-aurora">🎯 Open Mission Control</a>
-            <a href="{% url 'dashboard:digital_twin' %}" class="hud-btn">🧊 Digital Twin</a>
-            <a href="{% url 'safety:sos' %}" class="hud-btn hud-btn-danger">🆘 Emergency Response</a>
+            <a href="{% url 'dashboard:mission_control' %}" class="hud-btn hud-btn-aurora"><svg class="ui-icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg> Open Mission Control</a>
+            <a href="{% url 'dashboard:digital_twin' %}" class="hud-btn"><svg class="ui-icon" aria-hidden="true"><use href="#icon-cube"></use></svg> Digital Twin</a>
+            <a href="{% url 'safety:sos' %}" class="hud-btn hud-btn-danger"><svg class="ui-icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Emergency Response</a>
             {% else %}
-            <a href="{% url 'accounts:login' %}" class="hud-btn hud-btn-aurora">🔐 Operator Sign In</a>
-            <a href="{% url 'core:health' %}" class="hud-btn">🩺 System Health</a>
+            <a href="{% url 'accounts:login' %}" class="hud-btn hud-btn-aurora"><svg class="ui-icon" aria-hidden="true"><use href="#icon-lock"></use></svg> Operator Sign In</a>
+            <a href="{% url 'core:health' %}" class="hud-btn"><svg class="ui-icon" aria-hidden="true"><use href="#icon-medical"></use></svg> System Health</a>
             {% endif %}
         </div>
     </section>
 
     <div class="grid-auto grid-3">
         <div class="hud-card">
-            <h3 class="font-orbitron" style="color:var(--cyan); font-size:0.95rem; margin:0 0 0.4rem;">🏔️ Bharati Station</h3>
+            <h3 class="font-orbitron" style="color:var(--cyan); font-size:0.95rem; margin:0 0 0.4rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-station"></use></svg> Bharati Station</h3>
             <p class="font-mono" style="font-size:0.8rem; color:var(--aurora); margin:0 0 0.4rem;">69.4072° S, 76.1956° E · Larsemann Hills</p>
             <p style="font-size:0.84rem; color:var(--text-muted); margin:0;">Permanent research base powered by hybrid diesel-solar-wind grid with VSAT telemetry relay.</p>
         </div>
         <div class="hud-card">
-            <h3 class="font-orbitron" style="color:var(--cyan); font-size:0.95rem; margin:0 0 0.4rem;">🏔️ Maitri Station</h3>
+            <h3 class="font-orbitron" style="color:var(--cyan); font-size:0.95rem; margin:0 0 0.4rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-station"></use></svg> Maitri Station</h3>
             <p class="font-mono" style="font-size:0.8rem; color:var(--aurora); margin:0 0 0.4rem;">70.7667° S, 11.7333° E · Schirmacher Oasis</p>
             <p style="font-size:0.84rem; color:var(--text-muted); margin:0;">Long-running Antarctic research observatory featuring snow-melt loops and glaciology labs.</p>
         </div>
         <div class="hud-card">
-            <h3 class="font-orbitron" style="color:var(--cyan); font-size:0.95rem; margin:0 0 0.4rem;">🛰️ NCPOR HQ · Goa</h3>
+            <h3 class="font-orbitron" style="color:var(--cyan); font-size:0.95rem; margin:0 0 0.4rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-satellite"></use></svg> NCPOR HQ · Goa</h3>
             <p class="font-mono" style="font-size:0.8rem; color:var(--ice); margin:0 0 0.4rem;">15.3991° N, 73.8114° E · Store-and-Forward Hub</p>
             <p style="font-size:0.84rem; color:var(--text-muted); margin:0;">Delta-compressed zstd synchronization, 2FA TOTP enforcement, and AI predictive risk analytics.</p>
         </div>

@@ -7,12 +7,12 @@
     <section class="hud-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
             <div>
-                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;">📊 Operational Reports &amp; Exports</h2>
+                <h2 class="font-orbitron" style="color:var(--cyan); margin:0;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-chart"></use></svg> Operational Reports &amp; Exports</h2>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin:0.2rem 0 0;">Export station telemetry, inventory, maintenance, safety, and compliance logs to PDF, Excel (.xlsx), CSV, or JSON</p>
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <a href="/api/reports/export/?type=station_status&format=pdf" class="hud-btn">⚡ Quick PDF</a>
-                <a href="/api/reports/export/?type=inventory_status&format=excel" class="hud-btn">⚡ Quick Excel</a>
+                <a href="/api/reports/export/?type=station_status&format=pdf" class="hud-btn"><svg class="ui-icon" aria-hidden="true"><use href="#icon-bolt"></use></svg> Quick PDF</a>
+                <a href="/api/reports/export/?type=inventory_status&format=excel" class="hud-btn"><svg class="ui-icon" aria-hidden="true"><use href="#icon-bolt"></use></svg> Quick Excel</a>
                 <a href="{% url 'reports:generate' %}" class="hud-btn hud-btn-aurora">+ Generate Custom Report</a>
             </div>
         </div>

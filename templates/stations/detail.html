@@ -14,8 +14,8 @@
                 </p>
             </div>
             <div style="display:flex; gap:0.5rem;">
-                <a href="{% url 'dashboard:digital_twin' %}?station={{ station.code }}" class="hud-btn hud-btn-aurora">🧊 Digital Twin</a>
-                <a href="{% url 'dashboard:energy' %}?station={{ station.code }}" class="hud-btn">⚡ Energy</a>
+                <a href="{% url 'dashboard:digital_twin' %}?station={{ station.code }}" class="hud-btn hud-btn-aurora"><svg class="ui-icon" aria-hidden="true"><use href="#icon-cube"></use></svg> Digital Twin</a>
+                <a href="{% url 'dashboard:energy' %}?station={{ station.code }}" class="hud-btn"><svg class="ui-icon" aria-hidden="true"><use href="#icon-bolt"></use></svg> Energy</a>
             </div>
         </div>
     </section>

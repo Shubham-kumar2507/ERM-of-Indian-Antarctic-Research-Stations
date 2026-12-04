@@ -7,10 +7,10 @@
     <section class="hud-card hud-card-critical">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
             <div>
-                <h2 class="font-orbitron" style="color:var(--red); margin:0;">🆘 Emergency SOS &amp; Escalation Command</h2>
+                <h2 class="font-orbitron" style="color:var(--red); margin:0;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Emergency SOS &amp; Escalation Command</h2>
                 <p style="font-size:0.82rem; color:var(--ice); margin:0.2rem 0 0;">Triggers immediate station-wide &amp; NCPOR Goa satellite escalation chain</p>
             </div>
-            <a href="{% url 'safety:field_parties' %}" class="hud-btn">🧭 Field Party Tracking</a>
+            <a href="{% url 'safety:field_parties' %}" class="hud-btn"><svg class="ui-icon" aria-hidden="true"><use href="#icon-compass"></use></svg> Field Party Tracking</a>
         </div>
 
         <form method="post" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; margin-top:1rem; align-items:end;">
@@ -44,7 +44,7 @@
                 <input type="text" name="message" placeholder="Brief emergency details..." class="hud-input" required>
             </div>
             <button type="submit" class="hud-btn hud-btn-danger" style="font-family:Orbitron; font-weight:800; padding:0.65rem 1.1rem;">
-                🚨 TRIGGER SOS
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-alert"></use></svg> TRIGGER SOS
             </button>
         </form>
     </section>
@@ -79,7 +79,7 @@
         </section>
 
         <section class="hud-card">
-            <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.95rem;">🌨️ Blizzard / Whiteout Alerts &amp; Drills</h3>
+            <h3 class="font-orbitron" style="color:var(--amber); margin-top:0; font-size:0.95rem;"><svg class="ui-icon" aria-hidden="true"><use href="#icon-snow"></use></svg> Blizzard / Whiteout Alerts &amp; Drills</h3>
             {% for wa in weather_alerts %}
             <div style="padding:0.5rem 0; border-bottom:1px solid rgba(0,229,255,0.1);">
                 <span class="hud-badge {% if wa.severity == 'emergency' %}badge-red{% else %}badge-amber{% endif %}">{{ wa.severity }} · {{ wa.get_alert_type_display }}</span>
