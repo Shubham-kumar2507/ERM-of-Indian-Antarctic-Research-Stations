@@ -9,7 +9,6 @@
             <tr><th>Full Name</th><td>{{ user.get_full_name|default:"—" }}</td></tr>
             <tr><th>Role</th><td><span class="hud-badge badge-cyan">{% if profile %}{{ profile.get_role_display }}{% else %}Unassigned{% endif %}</span></td></tr>
             <tr><th>Assigned Station</th><td>{% if profile and profile.station %}{{ profile.station.name }} ({{ profile.station.code }}){% else %}HQ Global Scope{% endif %}</td></tr>
-            <tr><th>2FA TOTP Status</th><td>{% if totp_device and totp_device.confirmed %}<span class="hud-badge badge-aurora">Enrolled &amp; Active</span>{% else %}<span class="hud-badge badge-amber">Not Enrolled</span>{% endif %}</td></tr>
         </table>
     </section>
     <section class="hud-card">

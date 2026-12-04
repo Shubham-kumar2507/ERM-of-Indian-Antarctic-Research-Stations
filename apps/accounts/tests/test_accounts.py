@@ -10,8 +10,6 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
-from django_otp.oath import TOTP
-from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.accounts.admin import AuditEventAdmin
 from apps.accounts.models import AccountProfile, AuditEvent, Role
@@ -144,34 +142,23 @@ class AccountAccessTests(TestCase):
 
 @pytest.mark.django_db
 @override_settings(STATION_MODE="hq")
-def test_hq_requires_otp_and_can_enroll() -> None:
-    user = User.objects.create_user("otp-user", password="hq-password")
-    AccountProfile.objects.create(user=user, role=Role.HQ_ADMIN)
+def test_hq_login_proceeds_without_two_factor() -> None:
+    station = Station.objects.create(code="HQ-TEST", name="HQ Test Station")
+    user = User.objects.create_user("hq-operator", password="hq-password")
+    AccountProfile.objects.create(
+        user=user,
+        role=Role.STATION_LEADER,
+        station=station,
+    )
     client = Client()
-    client.force_login(user)
-
-    response = client.get(reverse("core:landing"))
+    response = client.post(
+        reverse("accounts:login"),
+        {"username": "hq-operator", "password": "hq-password"},
+    )
     assert response.status_code == 302
-    assert response.url == reverse("accounts:two_factor")
-
-    setup_response = client.get(reverse("accounts:two_factor"))
-    assert setup_response.status_code == 200
-    device = TOTPDevice.objects.get(user=user, name="primary")
-    assert not device.confirmed
-    invalid_response = client.post(
-        reverse("accounts:two_factor"),
-        {"token": "not-a-code"},
-    )
-    assert invalid_response.status_code == 200
-    assert not TOTPDevice.objects.get(pk=device.pk).confirmed
-    token = str(TOTP(device.bin_key).token()).zfill(6)
-    verified_response = client.post(
-        reverse("accounts:two_factor"),
-        {"token": token},
-    )
-    assert verified_response.status_code == 302
-    assert device.__class__.objects.get(pk=device.pk).confirmed
+    assert response.url == reverse("dashboard:mission_control")
     assert client.get(reverse("core:landing")).status_code == 200
+    assert client.get("/accounts/two-factor/").status_code == 404
 
 
 class PhaseOneSeedTests(TestCase):

@@ -138,14 +138,14 @@ AccountProfile.objects.update_or_create(
 )
 ```
 
-Log in at `/accounts/login/`, enroll HQ two-factor authentication, and change
-the initial password to a unique strong password.
+Log in at `/accounts/login/` and change the initial password to a unique strong
+password.
 
 ## 5. Verify the deployment
 
 - `/` loads the HQ interface.
 - `/api/health/` reports database and cache as healthy.
-- `/accounts/login/` accepts the new HQ account and requires TOTP verification.
+- `/accounts/login/` accepts the new HQ account and redirects to the dashboard.
 - `/static/` assets load without requests to third-party CDNs.
 
 ## Runtime limitations

@@ -15,9 +15,7 @@ from .models import AuditEvent
 def _record_event(instance: Model, action: str) -> None:
     """Persist audit metadata for a model instance."""
     module = instance.__class__.__module__
-    if not module.startswith(
-        ("apps.", "django.contrib.auth.", "django_otp.plugins.otp_totp.")
-    ):
+    if not module.startswith(("apps.", "django.contrib.auth.")):
         return
     actor = get_current_actor()
     if actor is not None and not actor.is_authenticated:

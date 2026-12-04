@@ -114,8 +114,6 @@ INSTALLED_APPS = [
     # Third-party
     "rest_framework",
     "django_extensions",
-    "django_otp",
-    "django_otp.plugins.otp_totp",
     *(["channels"] if _HAS_CHANNELS else []),
     # Project apps
     "apps.accounts.apps.AccountsConfig",
@@ -142,8 +140,6 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django_otp.middleware.OTPMiddleware",
-    "apps.accounts.middleware.HQTwoFactorMiddleware",
     "apps.accounts.middleware.AuditActorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -346,7 +342,6 @@ REST_FRAMEWORK = {
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "dashboard:mission_control"
 LOGOUT_REDIRECT_URL = "core:landing"
-OTP_TOTP_ISSUER = "AntarcticaMS"
 
 # ---------------------------------------------------------------------------
 # Password validation

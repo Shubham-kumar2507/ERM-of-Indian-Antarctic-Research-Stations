@@ -17,7 +17,7 @@ A deployment-ready, offline-first platform for managing Indian Antarctic researc
 9. **Equipment & Maintenance (`/maintenance/`)** — Asset registry, Kanban work orders, preventive maintenance schedules, and AI predictive maintenance flags.
 10. **Environmental Compliance (`/environmental/`)** — Waste tracking & environmental impact log aligned with the Antarctic Treaty & Madrid Protocol (Annex III & V), ASPA/ASMA monitoring, and auto-generated compliance reports.
 11. **Low-Bandwidth Communication (`/messaging/`)** — Store-and-forward messaging with zstd/zlib compression, SHA-256 delta sync logs, station announcements, and shared Kanban task boards.
-12. **Administration, Security & Reports (`/accounts/security/`, `/reports/`)** — RBAC (`hq_admin`, `station_leader`, `engineer`, `scientist`, `doctor`, `logistics`, `viewer`), metadata-only audit log, HQ TOTP 2FA, and PDF / Excel (`.xlsx`) / CSV / JSON exports.
+12. **Administration, Security & Reports (`/accounts/security/`, `/reports/`)** — RBAC (`hq_admin`, `station_leader`, `engineer`, `scientist`, `doctor`, `logistics`, `viewer`), metadata-only audit log, and PDF / Excel (`.xlsx`) / CSV / JSON exports.
 13. **AI Copilot & Digital Twin (`/dashboard/digital-twin/`, `/api/ai/query/`)** — Natural-language assistant (`"Show me Maitri's power usage this week"`), predictive risk advisories, and interactive station digital twin schematic.
 
 ## Quick Start (Docker Compose)
@@ -28,7 +28,7 @@ cp .env.example .env
 # Station Mode (default — offline-first)
 docker compose up --build
 
-# Or HQ Mode (Goa — enforces 2FA TOTP)
+# Or HQ Mode (Goa)
 STATION_MODE=hq docker compose up --build
 ```
 
